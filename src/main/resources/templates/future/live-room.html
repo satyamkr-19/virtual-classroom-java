@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${liveSession.title})}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('future_live')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Live Classroom Session')}"></header>
+        <main class="vc-content">
+            <a th:href="@{/future/live}" class="btn btn-outline-secondary btn-sm mb-3">
+                <i class="bi bi-arrow-left me-1"></i>All Live Sessions
+            </a>
+
+            <div class="vc-card p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <div>
+                        <span class="badge bg-success mb-1">Attendance Recorded</span>
+                        <h4 class="fw-bold mb-0" th:text="${liveSession.title}">Live Class</h4>
+                    </div>
+                    <a th:href="${liveSession.meetingRoomUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>Open Meeting in New Tab
+                    </a>
+                </div>
+                <div class="ratio ratio-16x9 border rounded overflow-hidden bg-dark">
+                    <iframe th:src="${liveSession.meetingRoomUrl}"
+                            allow="camera; microphone; fullscreen; display-capture"
+                            title="Live Classroom Video"></iframe>
+                </div>
+            </div>
+
+            <div class="vc-card p-4">
+                <h6 class="fw-bold mb-3">Live Attendance Register (<span th:text="${#lists.size(attendees)}">0</span>)</h6>
+                <div th:if="${#lists.isEmpty(attendees)}" class="text-muted small">No students joined yet.</div>
+                <ul class="list-group list-group-flush" th:if="${!#lists.isEmpty(attendees)}">
+                    <li class="list-group-item d-flex justify-content-between px-0" th:each="at : ${attendees}">
+                        <span th:text="${at.student.fullName + ' (@' + at.student.username + ')'}"></span>
+                        <span class="small text-muted" th:text="${'Joined ' + #temporals.format(at.joinedAt, 'dd MMM HH:mm')}"></span>
+                    </li>
+                </ul>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

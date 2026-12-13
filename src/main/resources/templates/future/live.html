@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Live Classes')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('future_live')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Scheduled Live Video Classrooms')}"></header>
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <a th:href="@{/future}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Back to 2027 Hub
+                </a>
+                <a sec:authorize="hasAnyRole('FACULTY','ADMIN')" th:href="@{/faculty/export/attendance.csv}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-download me-1"></i>Export Attendance (.csv)
+                </a>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-4" sec:authorize="hasAnyRole('FACULTY','ADMIN')">
+                    <div class="vc-card p-4">
+                        <h6 class="fw-bold mb-3">Schedule Live Class</h6>
+                        <form th:action="@{/future/live/create}" method="post">
+                            <div class="mb-2">
+                                <label class="form-label small fw-medium">Session Title</label>
+                                <input type="text" name="title" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-medium">Subject</label>
+                                <select name="subjectId" class="form-select form-select-sm" required>
+                                    <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.code + ' - ' + s.name}"></option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-medium">Date &amp; Time</label>
+                                <input type="datetime-local" name="scheduledAt" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-medium">Duration (min)</label>
+                                <input type="number" name="durationMinutes" value="60" min="15" class="form-control form-control-sm">
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-medium">Meeting URL (optional, auto-generates Jitsi)</label>
+                                <input type="url" name="meetingRoomUrl" class="form-control form-control-sm" placeholder="https://meet.jit.si/...">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Agenda</label>
+                                <textarea name="description" rows="2" class="form-control form-control-sm"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm w-100">Schedule Session</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div th:class="${#authorization.expression('hasAnyRole(''FACULTY'',''ADMIN'')')} ? 'col-lg-8' : 'col-12'">
+                    <div th:each="s : ${sessions}" class="vc-card p-4 mb-3">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                            <div>
+                                <span class="badge bg-primary me-1" th:text="${s.subject.code}"></span>
+                                <span class="badge bg-info text-dark" th:text="${s.durationMinutes + ' min'}"></span>
+                                <h5 class="fw-bold mt-2 mb-1" th:text="${s.title}"></h5>
+                                <p class="small text-muted mb-2" th:text="${s.description}"></p>
+                                <div class="small text-secondary">
+                                    Host: <strong th:text="${s.host.fullName}"></strong> &bull;
+                                    <span th:text="${#temporals.format(s.scheduledAt, 'dd MMM yyyy HH:mm')}"></span> &bull;
+                                    Attendance: <strong th:text="${#lists.size(attendanceMap[s.id])}">0</strong> students
+                                </div>
+                            </div>
+                            <form th:action="@{'/future/live/' + ${s.id} + '/join'}" method="post">
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    <i class="bi bi-camera-video-fill me-1"></i>Join &amp; Mark Attendance
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

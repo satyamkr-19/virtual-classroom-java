@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Java Code Lab')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('future_codelab')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('In-Browser Java 21 Code Lab')}"></header>
+        <main class="vc-content">
+            <a th:href="@{/future}" class="btn btn-outline-secondary btn-sm mb-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to 2027 Hub
+            </a>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="vc-card p-4">
+                        <form th:action="@{/future/codelab/run}" method="post" data-loading-text="Compiling &amp; Running...">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                                <input type="text" name="title" id="labTitle" class="form-control form-control-sm" style="max-width: 240px;"
+                                       th:value="${snippetTitle != null ? snippetTitle : 'Binary Search Lab'}"
+                                       placeholder="Exercise title">
+                                <select class="form-select form-select-sm" style="max-width: 200px;" onchange="loadTemplate(this.value)">
+                                    <option value="">Load Starter Template...</option>
+                                    <option value="bsearch">Binary Search</option>
+                                    <option value="fib">Dynamic Programming Fibonacci</option>
+                                    <option value="oop">OOP Polymorphism Demo</option>
+                                </select>
+                                <button type="submit" class="btn btn-success btn-sm px-4 flex-shrink-0">
+                                    <i class="bi bi-play-fill me-1"></i>Compile &amp; Run (Java 21)
+                                </button>
+                            </div>
+
+                            <div class="vc-code-editor-wrap">
+                                <div id="codeGutter" class="vc-code-gutter">1</div>
+                                <textarea name="sourceCode" id="codeEditor" rows="16"
+                                          class="form-control vc-code-textarea"
+                                          spellcheck="false" th:text="${defaultCode}" required></textarea>
+                            </div>
+                        </form>
+
+                        <div th:if="${lastRun != null}" class="mt-3 p-3 rounded-3 border"
+                             th:classappend="${lastRun.success} ? 'bg-success bg-opacity-10 border-success' : 'bg-danger bg-opacity-10 border-danger'">
+                            <div class="d-flex justify-content-between small fw-bold mb-2">
+                                <span>Console Output</span>
+                                <span th:text="${lastRun.success} ? 'PASS (Exit 0)' : 'ERROR'"></span>
+                            </div>
+                            <pre class="mb-0 small font-monospace" style="white-space: pre-wrap;" th:text="${lastRun.output}"></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="vc-card p-4">
+                        <h6 class="fw-bold mb-3">Recent Lab Runs</h6>
+                        <div th:if="${#lists.isEmpty(recentRuns)}" class="text-muted small">No runs yet.</div>
+                        <div th:each="r : ${recentRuns}" class="border-bottom pb-2 mb-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong class="small" th:text="${r.title}">Lab</strong>
+                                <span class="badge" th:classappend="${r.success} ? 'bg-success' : 'bg-danger'"
+                                      th:text="${r.success} ? 'OK' : 'ERR'"></span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.74rem;"
+                                 th:text="${#temporals.format(r.executedAt, 'dd MMM HH:mm:ss')}"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    const editor = document.getElementById('codeEditor');
+    const gutter = document.getElementById('codeGutter');
+
+    function syncLineNumbers() {
+        const lines = editor.value.split('\n').length;
+        gutter.innerHTML = Array.from({ length: lines }, (_, i) => i + 1).join('<br>');
+    }
+
+    editor.addEventListener('input', syncLineNumbers);
+    editor.addEventListener('scroll', () => { gutter.scrollTop = editor.scrollTop; });
+    editor.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            const start = editor.selectionStart;
+            const end = editor.selectionEnd;
+            editor.value = editor.value.substring(0, start) + '    ' + editor.value.substring(end);
+            editor.selectionStart = editor.selectionEnd = start + 4;
+            syncLineNumbers();
+        }
+    });
+
+    const TEMPLATES = {
+        bsearch: {
+            title: 'Binary Search Lab',
+            code: 'public class Main {\n    public static void main(String[] args) {\n        int[] arr = {10, 22, 35, 47, 59, 71};\n        int target = 47;\n        System.out.println("Index: " + binarySearch(arr, target));\n    }\n    static int binarySearch(int[] a, int key) {\n        int l = 0, r = a.length - 1;\n        while (l <= r) {\n            int m = l + (r - l) / 2;\n            if (a[m] == key) return m;\n            if (a[m] < key) l = m + 1; else r = m - 1;\n        }\n        return -1;\n    }\n}'
+        },
+        fib: {
+            title: 'DP Fibonacci Lab',
+            code: 'public class Main {\n    public static void main(String[] args) {\n        int n = 10;\n        long[] dp = new long[n + 1];\n        dp[1] = 1;\n        for (int i = 2; i <= n; i++) dp[i] = dp[i - 1] + dp[i - 2];\n        System.out.println("Fib(" + n + ") = " + dp[n]);\n    }\n}'
+        },
+        oop: {
+            title: 'OOP Polymorphism Demo',
+            code: 'public class Main {\n    interface Shape { double area(); }\n    record Circle(double r) implements Shape { public double area() { return Math.PI * r * r; } }\n    record Rect(double w, double h) implements Shape { public double area() { return w * h; } }\n    public static void main(String[] args) {\n        for (Shape s : new Shape[]{new Circle(3), new Rect(4, 5)}) {\n            System.out.printf("%s area = %.2f%n", s.getClass().getSimpleName(), s.area());\n        }\n    }\n}'
+        }
+    };
+
+    function loadTemplate(key) {
+        if (!key || !TEMPLATES[key]) return;
+        document.getElementById('labTitle').value = TEMPLATES[key].title;
+        editor.value = TEMPLATES[key].code;
+        syncLineNumbers();
+    }
+
+    syncLineNumbers();
+</script>
+</body>
+</html>

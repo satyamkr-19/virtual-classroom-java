@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Study Materials')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('materials')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Study Materials & Video Lectures')}"></header>
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Search & Filter Bar -->
+            <div class="vc-card p-3 mb-4">
+                <form th:action="@{/materials}" method="get" class="row g-2 align-items-end">
+                    <div class="col-md-2">
+                        <label class="form-label small fw-medium">Search</label>
+                        <input type="text" name="q" class="form-control form-control-sm" th:value="${searchQuery}" placeholder="Keyword...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium">Subject</label>
+                        <select name="subjectId" class="form-select form-select-sm">
+                            <option value="">All Subjects</option>
+                            <option th:each="s : ${subjects}" th:value="${s.id}"
+                                    th:selected="${selectedSubjectId == s.id}"
+                                    th:text="${s.code + ' - ' + s.name}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-medium">Type</label>
+                        <select name="type" class="form-select form-select-sm">
+                            <option value="">All Types</option>
+                            <option th:each="t : ${types}" th:value="${t}"
+                                    th:selected="${selectedType == t}" th:text="${t}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-medium">Branch</label>
+                        <select name="branch" class="form-select form-select-sm">
+                            <option value="">All Branches</option>
+                            <option th:each="b : ${branches}" th:value="${b}"
+                                    th:selected="${selectedBranch == b}" th:text="${b}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label small fw-medium">Year</label>
+                        <select name="year" class="form-select form-select-sm">
+                            <option value="">All</option>
+                            <option th:each="y : ${years}" th:value="${y}"
+                                    th:selected="${selectedYear == y}" th:text="${y}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex gap-1">
+                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter</button>
+                        <a th:href="@{/materials}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Upload Panel for Faculty / Admin -->
+            <div class="vc-card p-4 mb-4" sec:authorize="hasAnyRole('FACULTY', 'ADMIN')">
+                <h6 class="fw-bold mb-3"><i class="bi bi-cloud-upload me-2 text-primary"></i>Upload PPT, PDF, or Video Lecture</h6>
+                <form th:action="@{/materials/upload}" method="post" enctype="multipart/form-data" data-loading-text="Uploading...">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-medium">Title</label>
+                            <input type="text" name="title" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-medium">Subject</label>
+                            <select name="subjectId" class="form-select form-select-sm" required>
+                                <option th:each="s : ${subjects}" th:value="${s.id}"
+                                        th:text="${s.code + ' - ' + s.name + ' (' + s.branch + ' ' + s.academicYear + ')'}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-medium">Material Type</label>
+                            <select name="type" class="form-select form-select-sm" required>
+                                <option th:each="t : ${types}" th:value="${t}" th:text="${t.displayName}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Upload File (PDF, PPT/PPTX, MP4, DOC)</label>
+                            <input type="file" name="file" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Or External Video/Resource URL</label>
+                            <input type="url" name="externalUrl" class="form-control form-control-sm" placeholder="https://www.youtube.com/embed/...">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-medium">Description</label>
+                            <input type="text" name="description" class="form-control form-control-sm" placeholder="Topics covered in this resource...">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm mt-3">
+                        <i class="bi bi-upload me-1"></i>Publish Material
+                    </button>
+                </form>
+            </div>
+
+            <!-- Materials Grid -->
+            <div th:if="${#lists.isEmpty(materials)}" class="vc-card p-5 text-center text-muted">
+                No study materials match your filters.
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6 col-xl-4" th:each="m : ${materials}">
+                    <div class="vc-card p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-primary" th:text="${m.type}">PDF</span>
+                                <span class="badge bg-light text-dark border"
+                                      th:text="${m.subject.code + ' • ' + m.subject.branch}">CS301</span>
+                            </div>
+                            <h6 class="fw-bold mb-1">
+                                <a th:href="@{'/materials/' + ${m.id}}" class="text-decoration-none text-dark" th:text="${m.title}">Title</a>
+                            </h6>
+                            <p class="small text-muted mb-2" th:text="${m.description}"></p>
+                        </div>
+                        <div>
+                            <div class="small text-secondary mb-2" th:text="${'By ' + m.uploadedBy.fullName}"></div>
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <a th:href="@{'/materials/' + ${m.id}}" class="btn btn-sm btn-outline-primary flex-grow-1">
+                                    <i class="bi bi-eye me-1"></i>Open Viewer
+                                </a>
+                                <form th:action="@{'/materials/' + ${m.id} + '/toggle-complete'}" method="post">
+                                    <button type="submit" class="btn btn-sm"
+                                            th:classappend="${completedIds.contains(m.id)} ? 'btn-success' : 'btn-outline-secondary'"
+                                            title="Mark as completed">
+                                        <i class="bi" th:classappend="${completedIds.contains(m.id)} ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+                                    </button>
+                                </form>
+                                <form sec:authorize="hasAnyRole('FACULTY', 'ADMIN')"
+                                      th:action="@{'/materials/' + ${m.id} + '/delete'}" method="post">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

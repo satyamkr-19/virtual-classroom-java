@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Quizzes')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('quizzes')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('MCQ Quizzes & Assessments')}"></header>
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-4" sec:authorize="hasAnyRole('FACULTY', 'ADMIN')">
+                    <div class="vc-card p-4">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle me-2 text-primary"></i>Create New Quiz</h6>
+                        <form th:action="@{/quizzes/create}" method="post">
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Quiz Title</label>
+                                <input type="text" name="title" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Subject</label>
+                                <select name="subjectId" class="form-select form-select-sm" required>
+                                    <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.code + ' - ' + s.name}"></option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Time Limit (minutes)</label>
+                                <input type="number" name="timeLimitMinutes" value="15" min="1" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Description</label>
+                                <textarea name="description" rows="3" class="form-control form-control-sm"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 btn-sm">Create Quiz &amp; Add Questions</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div th:class="${#authorization.expression('hasAnyRole(''FACULTY'',''ADMIN'')')} ? 'col-lg-8' : 'col-12'">
+                    <div class="row g-3">
+                        <div class="col-md-6" th:each="q : ${quizzes}">
+                            <div class="vc-card p-3 h-100 d-flex flex-column justify-content-between">
+                                <div>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="badge bg-primary" th:text="${q.subject.code}">CS301</span>
+                                        <span class="badge bg-light text-dark border" th:text="${q.timeLimitMinutes + ' min'}">15 min</span>
+                                    </div>
+                                    <h6 class="fw-bold mb-1" th:text="${q.title}">Quiz Title</h6>
+                                    <p class="small text-muted mb-2" th:text="${q.description}"></p>
+                                    <div class="small text-secondary mb-3">
+                                        <span th:text="${#lists.size(q.questions) + ' questions'}">0 questions</span>
+                                        &bull; <span th:text="${q.totalMarks + ' marks'}">0 marks</span>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <a th:href="@{'/quizzes/' + ${q.id}}" class="btn btn-primary btn-sm flex-grow-1">
+                                        <span sec:authorize="hasRole('STUDENT')">Take / View Quiz</span>
+                                        <span sec:authorize="hasAnyRole('FACULTY','ADMIN')">Manage Questions &amp; Results</span>
+                                    </a>
+                                    <form sec:authorize="hasAnyRole('FACULTY','ADMIN')" th:action="@{'/quizzes/' + ${q.id} + '/delete'}" method="post">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vc-card p-3 mt-4" th:if="${attempts != null && !#lists.isEmpty(attempts)}">
+                        <h6 class="fw-bold mb-3">My Attempt History</h6>
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>Quiz</th><th>Score</th><th>Percentage</th><th>Date</th></tr></thead>
+                            <tbody>
+                            <tr th:each="a : ${attempts}">
+                                <td th:text="${a.quiz.title}">Quiz</td>
+                                <td th:text="${a.score + ' / ' + a.totalMarks}">0/0</td>
+                                <td><span class="badge bg-success" th:text="${a.percentage + '%'}">0%</span></td>
+                                <td class="small text-muted" th:text="${#temporals.format(a.submittedAt, 'dd MMM yyyy HH:mm')}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

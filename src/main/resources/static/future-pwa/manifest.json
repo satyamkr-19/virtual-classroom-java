@@ -1,0 +1,9 @@
+{
+  "name": "Virtual Classroom 2027",
+  "short_name": "VClassroom",
+  "start_url": "/future",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "description": "Collaborative Java Virtual Classroom with AI Assistant, Live Whiteboard, Quizzes & Code Lab."
+}

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Analytics')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('analytics')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Platform Analytics Dashboard')}"></header>
+        <main class="vc-content">
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="vc-stat-card">
+                        <div class="small text-muted">Approved Students</div>
+                        <div class="fs-3 fw-bold text-primary" th:text="${summary.totalStudents}">0</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="vc-stat-card">
+                        <div class="small text-muted">Approved Faculty</div>
+                        <div class="fs-3 fw-bold text-info" th:text="${summary.totalFaculty}">0</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="vc-stat-card">
+                        <div class="small text-muted">Pending Signups</div>
+                        <div class="fs-3 fw-bold text-warning" th:text="${summary.pendingStudents + summary.pendingFaculty}">0</div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="vc-stat-card">
+                        <div class="small text-muted">Avg Quiz Score</div>
+                        <div class="fs-3 fw-bold text-success" th:text="${summary.avgQuizScore + '%'}">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="vc-card p-3 h-100">
+                        <h6 class="fw-bold mb-3">Students by Branch</h6>
+                        <canvas id="branchChart"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="vc-card p-3 h-100">
+                        <h6 class="fw-bold mb-3">Materials by Type</h6>
+                        <canvas id="materialChart"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="vc-card p-3 h-100">
+                        <h6 class="fw-bold mb-3">Doubt Resolution</h6>
+                        <canvas id="doubtChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/webjars/chart.js/4.4.3/dist/chart.umd.js}"></script>
+<script th:inline="javascript">
+    const branchData = /*[[${summary.studentsByBranch}]]*/ {};
+    const materialData = /*[[${summary.materialsByType}]]*/ {};
+    const resolvedDoubts = /*[[${summary.resolvedDoubts}]]*/ 0;
+    const openDoubts = /*[[${summary.openDoubts}]]*/ 0;
+
+    new Chart(document.getElementById('branchChart'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(branchData),
+            datasets: [{
+                label: 'Students',
+                data: Object.values(branchData),
+                backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b']
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+
+    new Chart(document.getElementById('materialChart'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(materialData),
+            datasets: [{
+                data: Object.values(materialData),
+                backgroundColor: ['#4f46e5', '#ef4444', '#0ea5e9', '#10b981']
+            }]
+        }
+    });
+
+    new Chart(document.getElementById('doubtChart'), {
+        type: 'pie',
+        data: {
+            labels: ['Answered', 'Open'],
+            datasets: [{
+                data: [resolvedDoubts, openDoubts],
+                backgroundColor: ['#10b981', '#f59e0b']
+            }]
+        }
+    });
+</script>
+</body>
+</html>

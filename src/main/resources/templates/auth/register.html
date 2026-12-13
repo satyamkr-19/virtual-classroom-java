@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Register')}"></head>
+<body class="auth-bg">
+<div class="container" style="max-width: 680px;">
+    <div class="card shadow-lg border-0 rounded-4 p-4 p-md-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h3 class="fw-bold mb-1">Create Account</h3>
+                <p class="text-muted small mb-0">Signups are reviewed and approved by the Administrator.</p>
+            </div>
+            <a th:href="@{/login}" class="btn btn-outline-secondary btn-sm">Back to Login</a>
+        </div>
+
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <form th:action="@{/register}" method="post">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-medium">Register As</label>
+                    <select name="role" id="roleSelect" class="form-select" onchange="toggleRoleFields()" required>
+                        <option value="STUDENT">Student</option>
+                        <option value="FACULTY">Faculty</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-medium">Branch</label>
+                    <select name="branch" class="form-select" required>
+                        <option th:each="b : ${branches}" th:value="${b}" th:text="${b.name() + ' - ' + b.displayName}"></option>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-medium">Full Name</label>
+                    <input type="text" name="fullName" class="form-control" placeholder="e.g., Sneha Joshi" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-medium">Username</label>
+                    <input type="text" name="username" class="form-control" minlength="3" placeholder="e.g., sneha_j" required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-medium">Email</label>
+                    <input type="email" name="email" class="form-control" placeholder="name@college.edu">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-medium">Phone Number</label>
+                    <input type="text" name="phoneNumber" class="form-control" placeholder="10-digit mobile">
+                </div>
+
+                <div class="col-md-6" id="yearGroup">
+                    <label class="form-label fw-medium">Academic Year</label>
+                    <select name="academicYear" class="form-select">
+                        <option th:each="y : ${years}" th:value="${y}" th:text="${y.displayName}"></option>
+                    </select>
+                </div>
+                <div class="col-md-6 d-none" id="subjectGroup">
+                    <label class="form-label fw-medium">Primary Subject Taught</label>
+                    <input type="text" name="assignedSubject" class="form-control" placeholder="e.g., Operating Systems">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-medium">Password</label>
+                    <input type="password" name="password" class="form-control" minlength="4" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-medium">Confirm Password</label>
+                    <input type="password" name="confirmPassword" class="form-control" minlength="4" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 mt-4 py-2 fw-semibold">
+                Submit Registration Request
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function toggleRoleFields() {
+        const isFaculty = document.getElementById('roleSelect').value === 'FACULTY';
+        document.getElementById('yearGroup').classList.toggle('d-none', isFaculty);
+        document.getElementById('subjectGroup').classList.toggle('d-none', !isFaculty);
+    }
+</script>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

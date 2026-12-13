@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Doubt Thread')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('doubts')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Doubt Discussion Thread')}"></header>
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <a th:href="@{/doubts}" class="btn btn-outline-secondary btn-sm mb-3">
+                <i class="bi bi-arrow-left me-1"></i>All Doubts
+            </a>
+
+            <!-- Question Card -->
+            <div class="vc-card p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="badge bg-primary me-1" th:text="${doubt.subject.code + ' - ' + doubt.subject.name}"></span>
+                        <span class="badge" th:classappend="${doubt.resolved} ? 'bg-success' : 'bg-warning text-dark'"
+                              th:text="${doubt.resolved} ? 'Resolved' : 'Open'"></span>
+                        <h4 class="fw-bold mt-2 mb-2" th:text="${doubt.title}">Title</h4>
+                        <p class="mb-3" th:text="${doubt.content}"></p>
+                        <div class="small text-muted">
+                            Asked by <strong th:text="${doubt.askedBy.fullName}">Student</strong>
+                            on <span th:text="${#temporals.format(doubt.createdAt, 'dd MMM yyyy HH:mm')}"></span>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-column gap-2 align-items-end">
+                        <form th:action="@{'/doubts/' + ${doubt.id} + '/upvote'}" method="post">
+                            <button type="submit" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-hand-thumbs-up me-1"></i>Upvote (<span th:text="${doubt.upvotes}">0</span>)
+                            </button>
+                        </form>
+                        <form sec:authorize="hasAnyRole('FACULTY', 'ADMIN')" th:action="@{'/doubts/' + ${doubt.id} + '/delete'}" method="post">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Delete Question</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Replies -->
+            <h6 class="fw-bold mb-3" th:text="${#lists.size(doubt.answers) + ' Answers'}">Answers</h6>
+            <div th:each="ans : ${doubt.answers}" class="vc-card p-3 mb-3"
+                 th:classappend="${ans.accepted} ? 'border-success border-2'">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <strong th:text="${ans.author.fullName}">Faculty</strong>
+                            <span class="badge" th:classappend="${ans.author.role.name() == 'FACULTY'} ? 'bg-info text-dark' : 'bg-secondary'"
+                                  th:text="${ans.author.role}">FACULTY</span>
+                            <span th:if="${ans.accepted}" class="badge bg-success"><i class="bi bi-check-lg me-1"></i>Accepted Answer</span>
+                        </div>
+                        <p class="mb-2" th:text="${ans.content}"></p>
+                        <div class="small text-muted" th:text="${#temporals.format(ans.createdAt, 'dd MMM yyyy HH:mm')}"></div>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <form th:action="@{'/doubts/answers/' + ${ans.id} + '/upvote'}" method="post">
+                            <input type="hidden" name="questionId" th:value="${doubt.id}">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-hand-thumbs-up"></i> <span th:text="${ans.upvotes}">0</span>
+                            </button>
+                        </form>
+                        <form th:if="${!ans.accepted && (currentUser.role.name() == 'FACULTY' || currentUser.role.name() == 'ADMIN' || currentUser.id == doubt.askedBy.id)}"
+                              th:action="@{'/doubts/answers/' + ${ans.id} + '/accept'}" method="post">
+                            <input type="hidden" name="questionId" th:value="${doubt.id}">
+                            <button type="submit" class="btn btn-sm btn-outline-success" title="Accept Answer">
+                                <i class="bi bi-check2"></i>
+                            </button>
+                        </form>
+                        <form sec:authorize="hasAnyRole('FACULTY', 'ADMIN')" th:action="@{'/doubts/answers/' + ${ans.id} + '/delete'}" method="post">
+                            <input type="hidden" name="questionId" th:value="${doubt.id}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Post Reply -->
+            <div class="vc-card p-4 mt-4">
+                <h6 class="fw-bold mb-3">Post Your Answer</h6>
+                <form th:action="@{'/doubts/' + ${doubt.id} + '/answer'}" method="post">
+                    <textarea name="content" rows="4" class="form-control mb-3" placeholder="Write a clear explanation..." required></textarea>
+                    <button type="submit" class="btn btn-primary btn-sm">Submit Answer</button>
+                </form>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

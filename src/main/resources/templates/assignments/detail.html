@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${assignment.title})}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('assignments')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar(${assignment.title})}"></header>
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <a th:href="@{/assignments}" class="btn btn-outline-secondary btn-sm mb-3">
+                <i class="bi bi-arrow-left me-1"></i>All Assignments
+            </a>
+
+            <div class="vc-card p-4 mb-4">
+                <span class="badge bg-primary me-1" th:text="${assignment.subject.code + ' - ' + assignment.subject.name}"></span>
+                <span class="badge bg-info text-dark" th:text="${'Max Marks: ' + assignment.maxMarks}"></span>
+                <span th:if="${assignment.dueDate != null}" class="badge bg-warning text-dark ms-1"
+                      th:text="${'Due: ' + assignment.dueDate}"></span>
+                <h4 class="fw-bold mt-2 mb-2" th:text="${assignment.title}">Title</h4>
+                <p class="mb-3" th:text="${assignment.description}"></p>
+                <div th:if="${assignment.attachmentPath != null}">
+                    <a th:href="@{'/assignments/' + ${assignment.id} + '/attachment'}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-paperclip me-1"></i>Download Reference (<span th:text="${assignment.attachmentName}"></span>)
+                    </a>
+                </div>
+            </div>
+
+            <!-- Student Submission Form -->
+            <div class="vc-card p-4 mb-4" sec:authorize="hasRole('STUDENT')">
+                <h6 class="fw-bold mb-3">Your Submission</h6>
+                <div th:if="${mySubmission != null}" class="alert alert-info small">
+                    Submitted on <strong th:text="${#temporals.format(mySubmission.submittedAt, 'dd MMM yyyy HH:mm')}"></strong>.
+                    <span th:if="${mySubmission.marksObtained != null}" class="ms-2 badge bg-success"
+                          th:text="${'Graded: ' + mySubmission.marksObtained + ' / ' + assignment.maxMarks}"></span>
+                    <div th:if="${mySubmission.feedback != null && !mySubmission.feedback.isBlank()}" class="mt-1">
+                        <strong>Feedback:</strong> <span th:text="${mySubmission.feedback}"></span>
+                    </div>
+                </div>
+
+                <form th:action="@{'/assignments/' + ${assignment.id} + '/submit'}" method="post" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Answer / Notes / Repository Link</label>
+                        <textarea name="submissionText" rows="4" class="form-control"
+                                  th:text="${mySubmission != null ? mySubmission.submissionText : ''}"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Upload Solution File (PDF, ZIP, Java, DOC)</label>
+                        <input type="file" name="file" class="form-control">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Submit / Update Work</button>
+                </form>
+            </div>
+
+            <!-- Faculty / Admin Grading Table -->
+            <div class="vc-card p-4" sec:authorize="hasAnyRole('FACULTY', 'ADMIN')">
+                <h6 class="fw-bold mb-3">Student Submissions &amp; Grading</h6>
+                <div th:if="${#lists.isEmpty(submissions)}" class="text-muted small">No submissions received yet.</div>
+                <div th:each="sub : ${submissions}" class="border rounded-3 p-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <div>
+                            <strong th:text="${sub.student.fullName}">Student</strong>
+                            <span class="text-muted small" th:text="${' (@' + sub.student.username + ')'}"></span>
+                            <div class="small text-secondary"
+                                 th:text="${'Submitted: ' + #temporals.format(sub.submittedAt, 'dd MMM yyyy HH:mm')}"></div>
+                        </div>
+                        <a th:if="${sub.storedPath != null}"
+                           th:href="@{'/assignments/submissions/' + ${sub.id} + '/file?assignmentId=' + ${assignment.id}}"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-download me-1"></i><span th:text="${sub.fileName}">File</span>
+                        </a>
+                    </div>
+                    <p class="small bg-light p-2 rounded mb-3" th:text="${sub.submissionText}"></p>
+
+                    <form th:action="@{'/assignments/submissions/' + ${sub.id} + '/grade'}" method="post" class="row g-2 align-items-end">
+                        <input type="hidden" name="assignmentId" th:value="${assignment.id}">
+                        <div class="col-md-2">
+                            <label class="form-label small">Marks (/ <span th:text="${assignment.maxMarks}"></span>)</label>
+                            <input type="number" name="marksObtained" class="form-control form-control-sm"
+                                   min="0" th:max="${assignment.maxMarks}" th:value="${sub.marksObtained}" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label small">Feedback</label>
+                            <input type="text" name="feedback" class="form-control form-control-sm" th:value="${sub.feedback}">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-success btn-sm w-100">Save Grade</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

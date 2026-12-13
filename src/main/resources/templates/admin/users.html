@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Users')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('users')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Registered Students & Faculty')}"></header>
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="vc-card p-4 mb-4">
+                <h6 class="fw-bold mb-3">Registered Students</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Name</th><th>Username</th><th>Branch</th><th>Year</th><th>Email</th><th>Phone</th><th>Action</th></tr></thead>
+                        <tbody>
+                        <tr th:each="s : ${students}">
+                            <td th:text="${s.fullName}"></td>
+                            <td th:text="${s.username}"></td>
+                            <td th:text="${s.branch}"></td>
+                            <td th:text="${s.academicYear}"></td>
+                            <td th:text="${s.email}"></td>
+                            <td th:text="${s.phoneNumber}"></td>
+                            <td class="d-flex flex-wrap gap-1 align-items-center">
+                                <form th:action="@{'/admin/users/' + ${s.id} + '/reset-password'}" method="post" class="d-flex gap-1">
+                                    <input type="password" name="newPassword" class="form-control form-control-sm" style="width: 110px;" placeholder="New pass" minlength="4" required>
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Reset</button>
+                                </form>
+                                <form th:action="@{'/admin/users/' + ${s.id} + '/delete'}" method="post">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="vc-card p-4 mb-4">
+                <h6 class="fw-bold mb-3">Registered Faculty</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Name</th><th>Username</th><th>Branch</th><th>Subject</th><th>Email</th><th>Phone</th><th>Action</th></tr></thead>
+                        <tbody>
+                        <tr th:each="f : ${faculty}">
+                            <td th:text="${f.fullName}"></td>
+                            <td th:text="${f.username}"></td>
+                            <td th:text="${f.branch}"></td>
+                            <td th:text="${f.assignedSubject}"></td>
+                            <td th:text="${f.email}"></td>
+                            <td th:text="${f.phoneNumber}"></td>
+                            <td class="d-flex flex-wrap gap-1 align-items-center">
+                                <form th:action="@{'/admin/users/' + ${f.id} + '/reset-password'}" method="post" class="d-flex gap-1">
+                                    <input type="password" name="newPassword" class="form-control form-control-sm" style="width: 110px;" placeholder="New pass" minlength="4" required>
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Reset</button>
+                                </form>
+                                <form th:action="@{'/admin/users/' + ${f.id} + '/delete'}" method="post">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="vc-card p-4" th:if="${rejectedUsers != null && !#lists.isEmpty(rejectedUsers)}">
+                <h6 class="fw-bold mb-3 text-secondary">Declined Signup Requests</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Branch</th><th>Actions</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${rejectedUsers}">
+                            <td th:text="${r.fullName}"></td>
+                            <td th:text="${r.username}"></td>
+                            <td th:text="${r.role}"></td>
+                            <td th:text="${r.branch}"></td>
+                            <td class="d-flex gap-1">
+                                <form th:action="@{'/admin/users/' + ${r.id} + '/reapprove'}" method="post">
+                                    <button type="submit" class="btn btn-outline-success btn-sm">Re-Approve</button>
+                                </form>
+                                <form th:action="@{'/admin/users/' + ${r.id} + '/delete'}" method="post">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

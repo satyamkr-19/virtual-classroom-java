@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('dashboard')}"></aside>
+
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Dashboard Overview')}"></header>
+
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Welcome Banner -->
+            <div class="vc-card p-4 mb-4">
+                <div class="row align-items-center g-3">
+                    <div class="col-md-8">
+                        <h4 class="fw-bold mb-1">
+                            Welcome back, <span th:text="${currentUser.fullName}">User</span>!
+                        </h4>
+                        <p class="text-muted mb-0">
+                            Role: <strong th:text="${currentUser.role}">STUDENT</strong>
+                            <span th:if="${currentUser.branch != null}">
+                                &bull; Branch: <strong th:text="${currentUser.branch.displayName}">COMP</strong>
+                            </span>
+                            <span th:if="${currentUser.academicYear != null}">
+                                &bull; Year: <strong th:text="${currentUser.academicYear}">TE</strong>
+                            </span>
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <a th:href="@{/materials}" class="btn btn-primary btn-sm me-1">
+                            <i class="bi bi-collection-play me-1"></i>Browse Materials
+                        </a>
+                        <a th:href="@{/chat}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-chat-dots me-1"></i>Live Chat
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Student Progress Tracker -->
+                <div class="mt-3 pt-3 border-top" th:if="${studentProgressPct != null}">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-semibold">Branch Material Completion Progress</span>
+                        <span th:text="${completedMaterialsCount + ' / ' + branchMaterialsCount + ' completed (' + studentProgressPct + '%)'}">0%</span>
+                    </div>
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-success" role="progressbar"
+                             th:style="'width: ' + ${studentProgressPct} + '%'"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-3">
+                    <div class="vc-stat-card d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted small">Study Materials</div>
+                            <div class="fs-3 fw-bold" th:text="${summary.totalMaterials}">0</div>
+                        </div>
+                        <div class="vc-stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-file-earmark-slides"></i></div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="vc-stat-card d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted small">Doubts Answered</div>
+                            <div class="fs-3 fw-bold" th:text="${summary.resolvedDoubts + ' / ' + summary.totalDoubts}">0</div>
+                        </div>
+                        <div class="vc-stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-patch-check"></i></div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="vc-stat-card d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted small">Active Quizzes</div>
+                            <div class="fs-3 fw-bold" th:text="${summary.totalQuizzes}">0</div>
+                        </div>
+                        <div class="vc-stat-icon bg-info bg-opacity-10 text-info"><i class="bi bi-check2-circle"></i></div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-xl-3">
+                    <div class="vc-stat-card d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted small">Assignments</div>
+                            <div class="fs-3 fw-bold" th:text="${summary.totalAssignments}">0</div>
+                        </div>
+                        <div class="vc-stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-journal-bookmark"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin/Faculty Analytics Preview + Announcements -->
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="vc-card p-3 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-megaphone me-2 text-primary"></i>Latest Announcements</h6>
+                            <a th:href="@{/announcements}" class="small text-decoration-none">View all</a>
+                        </div>
+                        <div th:if="${#lists.isEmpty(announcements)}" class="text-muted small">No announcements posted yet.</div>
+                        <div th:each="a : ${announcements}" class="border-bottom pb-2 mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span th:if="${a.pinned}" class="badge bg-warning text-dark">Pinned</span>
+                                <strong th:text="${a.title}">Title</strong>
+                            </div>
+                            <p class="small text-muted mb-1" th:text="${a.content}"></p>
+                            <div class="text-secondary" style="font-size: 0.75rem;"
+                                 th:text="${'By ' + a.postedBy.fullName + ' • ' + #temporals.format(a.createdAt, 'dd MMM yyyy')}"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="vc-card p-3 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-patch-question me-2 text-success"></i>Recent Student Doubts</h6>
+                            <a th:href="@{/doubts}" class="small text-decoration-none">Ask / Answer</a>
+                        </div>
+                        <div th:if="${#lists.isEmpty(recentDoubts)}" class="text-muted small">No doubts posted yet.</div>
+                        <a th:each="d : ${recentDoubts}" th:href="@{'/doubts/' + ${d.id}}"
+                           class="d-block text-decoration-none text-dark border-bottom pb-2 mb-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-semibold small" th:text="${d.title}">Question</span>
+                                <span class="badge" th:classappend="${d.resolved} ? 'bg-success' : 'bg-secondary'"
+                                      th:text="${d.resolved} ? 'Answered' : 'Open'">Open</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.76rem;"
+                                 th:text="${d.subject.code + ' • Asked by ' + d.askedBy.fullName + ' • ' + #lists.size(d.answers) + ' replies'}"></div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- My Branch/Year Subjects Quick Links -->
+            <div class="vc-card p-3 mb-4" th:if="${mySubjects != null && !#lists.isEmpty(mySubjects)}">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-book me-2 text-primary"></i>Your Subjects</h6>
+                    <a th:href="@{/materials}" class="small text-decoration-none">All Materials</a>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:each="sub : ${mySubjects}" th:href="@{'/materials?subjectId=' + ${sub.id}}"
+                       class="btn btn-sm btn-outline-secondary">
+                        <span class="fw-semibold" th:text="${sub.code}">CS301</span> &bull; <span th:text="${sub.name}">Subject</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Student Recent Quiz Attempts -->
+            <div class="vc-card p-3 mt-4" th:if="${quizAttempts != null && !#lists.isEmpty(quizAttempts)}">
+                <h6 class="fw-bold mb-3"><i class="bi bi-award me-2 text-primary"></i>Your Recent Quiz Results</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                        <tr><th>Quiz</th><th>Subject</th><th>Score</th><th>Percentage</th><th>Submitted</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="at : ${quizAttempts}">
+                            <td><a th:href="@{'/quizzes/' + ${at.quiz.id}}" th:text="${at.quiz.title}">Quiz</a></td>
+                            <td th:text="${at.quiz.subject.code}">CS301</td>
+                            <td th:text="${at.score + ' / ' + at.totalMarks}">0/0</td>
+                            <td><span class="badge bg-primary" th:text="${at.percentage + '%'}">0%</span></td>
+                            <td class="small text-muted" th:text="${#temporals.format(at.submittedAt, 'dd MMM HH:mm')}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Student Assignment Grades & Feedback -->
+            <div class="vc-card p-3 mt-4" th:if="${submissions != null && !#lists.isEmpty(submissions)}">
+                <h6 class="fw-bold mb-3"><i class="bi bi-journal-check me-2 text-success"></i>Your Assignment Submissions &amp; Grades</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                        <tr><th>Assignment</th><th>Subject</th><th>Grade</th><th>Feedback</th><th>Submitted</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="sub : ${submissions}">
+                            <td><a th:href="@{'/assignments/' + ${sub.assignment.id}}" th:text="${sub.assignment.title}">Assignment</a></td>
+                            <td th:text="${sub.assignment.subject.code}">CS301</td>
+                            <td>
+                                <span th:if="${sub.marksObtained != null}" class="badge bg-success"
+                                      th:text="${sub.marksObtained + ' / ' + sub.assignment.maxMarks}"></span>
+                                <span th:if="${sub.marksObtained == null}" class="badge bg-secondary">Pending Review</span>
+                            </td>
+                            <td class="small text-muted" th:text="${sub.feedback != null && !sub.feedback.isBlank() ? sub.feedback : '—'}"></td>
+                            <td class="small text-muted" th:text="${#temporals.format(sub.submittedAt, 'dd MMM HH:mm')}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2027 Quick-Launch Strip + Faculty/Admin Mini Analytics -->
+            <div class="row g-4 mt-1">
+                <div class="col-lg-6">
+                    <div class="vc-card p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-stars me-2 text-primary"></i>2027 Lab &amp; AI Quick Launch</h6>
+                            <a th:href="@{/future}" class="small text-decoration-none">Open Hub</a>
+                        </div>
+                        <p class="small text-muted mb-3">Jump straight into AI flashcards, live classes, shared whiteboards, or the Java 21 compiler.</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a th:href="@{/future/ai}" class="btn btn-sm btn-outline-primary"><i class="bi bi-robot me-1"></i>AI Workbench</a>
+                            <a th:href="@{/future/live}" class="btn btn-sm btn-outline-info"><i class="bi bi-camera-video me-1"></i>Live Classes</a>
+                            <a th:href="@{/future/whiteboard}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-easel me-1"></i>Whiteboard</a>
+                            <a th:href="@{/future/codelab}" class="btn btn-sm btn-outline-dark"><i class="bi bi-terminal me-1"></i>Java Code Lab</a>
+                            <a th:href="@{/future/gamification}" class="btn btn-sm btn-outline-success"><i class="bi bi-trophy me-1"></i>Leaderboard</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6" sec:authorize="hasAnyRole('FACULTY', 'ADMIN')">
+                    <div class="vc-card p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart me-2 text-info"></i>Branch Enrollment Snapshot</h6>
+                            <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/analytics}" class="small text-decoration-none">Full Analytics</a>
+                        </div>
+                        <canvas id="dashBranchChart" height="120"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script sec:authorize="hasAnyRole('FACULTY', 'ADMIN')" th:src="@{/webjars/chart.js/4.4.3/dist/chart.umd.js}"></script>
+<script sec:authorize="hasAnyRole('FACULTY', 'ADMIN')" th:inline="javascript">
+    const dashBranch = /*[[${summary.studentsByBranch}]]*/ {};
+    const dashEl = document.getElementById('dashBranchChart');
+    if (dashEl && typeof Chart !== 'undefined') {
+        new Chart(dashEl, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(dashBranch),
+                datasets: [{ label: 'Students', data: Object.values(dashBranch), backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b'] }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+    }
+</script>
+</body>
+</html>

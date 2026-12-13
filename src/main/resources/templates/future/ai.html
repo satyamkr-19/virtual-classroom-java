@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('AI Workbench')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('future_ai')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('AI Study & Teaching Workbench')}"></header>
+        <main class="vc-content">
+            <a th:href="@{/future}" class="btn btn-outline-secondary btn-sm mb-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to 2027 Hub
+            </a>
+
+            <div th:if="${successMsg}" class="alert alert-success alert-dismissible fade show py-2 small" role="alert">
+                <span th:text="${successMsg}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${errorMsg}" class="alert alert-danger alert-dismissible fade show py-2 small" role="alert">
+                <span th:text="${errorMsg}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <div class="row g-4">
+                <!-- Lecture Summarizer + Flashcards + 1-Click Quiz Generator -->
+                <div class="col-lg-7">
+                    <div class="vc-card p-4 mb-4">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-stars me-2 text-primary"></i>Lecture Summarizer &amp; Interactive Flashcards</h6>
+                        <form th:action="@{/future/ai}" method="get" class="d-flex gap-2 mb-3">
+                            <select name="materialId" class="form-select form-select-sm">
+                                <option th:each="m : ${materials}" th:value="${m.id}"
+                                        th:selected="${selectedMaterialId == m.id}"
+                                        th:text="${m.subject.code + ' - ' + m.title}"></option>
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-sm">Analyze</button>
+                        </form>
+
+                        <div th:if="${studySummary != null}">
+                            <div class="p-3 bg-light rounded-3 mb-3">
+                                <div class="small fw-bold text-primary mb-1">Revision Summary</div>
+                                <p class="small mb-0" th:text="${studySummary.summary}"></p>
+                            </div>
+
+                            <div class="small fw-bold mb-2">Study Flashcards (Click a card to flip)</div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-md-6" th:each="card, iter : ${studySummary.flashcards}">
+                                    <div class="border rounded-3 p-3 bg-white h-100" style="cursor:pointer;"
+                                         onclick="this.querySelector('.fc-front').classList.toggle('d-none'); this.querySelector('.fc-back').classList.toggle('d-none');">
+                                        <div class="fc-front">
+                                            <span class="badge bg-primary mb-1" th:text="${'Card ' + (iter.index + 1)}"></span>
+                                            <div class="small fw-semibold" th:text="${card.front}"></div>
+                                            <div class="text-muted mt-1" style="font-size:0.72rem;">Click to reveal answer</div>
+                                        </div>
+                                        <div class="fc-back d-none">
+                                            <span class="badge bg-success mb-1">Answer</span>
+                                            <div class="small" th:text="${card.back}"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <form sec:authorize="hasAnyRole('FACULTY','ADMIN')" th:action="@{/future/ai/generate-quiz}" method="post">
+                                <input type="hidden" name="materialId" th:value="${studySummary.material.id}">
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    <i class="bi bi-magic me-1"></i>1-Click Generate Draft MCQ Quiz from this Material
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Similarity Checker -->
+                    <div class="vc-card p-4" sec:authorize="hasAnyRole('FACULTY','ADMIN')">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-shield-check me-2 text-warning"></i>Assignment Submission Similarity Check</h6>
+                        <form th:action="@{/future/ai}" method="get" class="d-flex gap-2 mb-3">
+                            <select name="assignmentId" class="form-select form-select-sm">
+                                <option th:each="a : ${assignments}" th:value="${a.id}"
+                                        th:selected="${selectedAssignmentId == a.id}"
+                                        th:text="${a.subject.code + ' - ' + a.title}"></option>
+                            </select>
+                            <button type="submit" class="btn btn-warning btn-sm">Scan</button>
+                        </form>
+                        <div th:if="${similarityAlerts != null}">
+                            <div th:if="${#lists.isEmpty(similarityAlerts)}" class="alert alert-success small mb-0">
+                                No high-similarity submissions detected (>= 45% overlap).
+                            </div>
+                            <div th:each="al : ${similarityAlerts}" class="alert alert-danger small mb-2">
+                                Overlap <strong th:text="${al.similarityPercent + '%'}"></strong> between
+                                <strong th:text="${al.studentA}"></strong> and <strong th:text="${al.studentB}"></strong>.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 24/7 AI Doubt Helper + Live Chatbot Engine Status -->
+                <div class="col-lg-5">
+                    <div class="vc-card p-4 mb-4">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-robot me-2 text-info"></i>24/7 Course-Grounded Doubt Assistant</h6>
+                        <form th:action="@{/future/ai}" method="get">
+                            <div class="mb-2">
+                                <label class="form-label small fw-medium">Subject Context</label>
+                                <select name="subjectId" class="form-select form-select-sm">
+                                    <option value="">All Subjects</option>
+                                    <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.code + ' - ' + s.name}"></option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Ask Your Doubt</label>
+                                <textarea name="doubtPrompt" rows="4" class="form-control form-control-sm"
+                                          th:text="${doubtPrompt}" placeholder="e.g., Why do databases use B+ Trees instead of B-Trees?" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-info text-dark fw-semibold btn-sm w-100">Ask AI Assistant</button>
+                        </form>
+
+                        <div th:if="${aiAnswer != null}" class="mt-3 p-3 bg-light border rounded-3">
+                            <pre class="small mb-0" style="white-space: pre-wrap; font-family: inherit;" th:text="${aiAnswer}"></pre>
+                        </div>
+                    </div>
+
+                    <div class="vc-card p-4" th:if="${chatbotStatus != null}">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-cpu me-2 text-primary"></i>Floating Chatbot Engine</h6>
+                            <span class="badge bg-primary" th:text="${'Active: ' + chatbotStatus.activeMode}">Active: LOCAL</span>
+                        </div>
+                        <p class="small text-muted mb-3">
+                            Preferred routing: <strong th:text="${chatbotStatus.preferredProvider}">AUTO</strong>.
+                            If an external provider key is absent or unreachable, replies safely fall back to <code>LOCAL</code> mode.
+                        </p>
+
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            <span class="badge border"
+                                  th:classappend="${chatbotStatus.webLookupEnabled ? 'bg-success-subtle text-success border-success' : 'bg-light text-muted'}"
+                                  th:text="${'Live Web Knowledge: ' + (chatbotStatus.webLookupEnabled ? 'Online' : 'Offline')}"></span>
+                            <span class="badge border"
+                                  th:classappend="${chatbotStatus.geminiConfigured ? 'bg-success-subtle text-success border-success' : 'bg-light text-muted'}"
+                                  th:text="${'Gemini: ' + (chatbotStatus.geminiConfigured ? 'Configured' : 'Not set')}"></span>
+                            <span class="badge border"
+                                  th:classappend="${chatbotStatus.openaiConfigured ? 'bg-success-subtle text-success border-success' : 'bg-light text-muted'}"
+                                  th:text="${'OpenAI: ' + (chatbotStatus.openaiConfigured ? 'Configured' : 'Not set')}"></span>
+                            <span class="badge border"
+                                  th:classappend="${chatbotStatus.openrouterConfigured ? 'bg-success-subtle text-success border-success' : 'bg-light text-muted'}"
+                                  th:text="${'OpenRouter: ' + (chatbotStatus.openrouterConfigured ? chatbotStatus.openrouterModel : 'Not set')}"></span>
+                            <span class="badge border"
+                                  th:classappend="${chatbotStatus.ollamaConfigured ? 'bg-success-subtle text-success border-success' : 'bg-light text-muted'}"
+                                  th:text="${'Ollama: ' + (chatbotStatus.ollamaConfigured ? chatbotStatus.ollamaModel : 'Not set')}"></span>
+                        </div>
+
+                        <div sec:authorize="hasRole('ADMIN')" class="border-top pt-3">
+                            <div class="small fw-semibold mb-2">Admin Runtime LLM Configuration</div>
+                            <form th:action="@{/future/ai/chatbot-config}" method="post" class="d-flex flex-column gap-2">
+                                <div>
+                                    <label class="form-label small mb-1">Provider Mode</label>
+                                    <select name="provider" class="form-select form-select-sm">
+                                        <option value="AUTO" th:selected="${chatbotStatus.preferredProvider == 'AUTO'}">AUTO (Gemini &rarr; OpenAI &rarr; OpenRouter &rarr; Ollama &rarr; Live Web + Course AI)</option>
+                                        <option value="LIVE_WEB" th:selected="${chatbotStatus.preferredProvider == 'LIVE_WEB'}">LIVE_WEB (Real-Time Web Knowledge + Course AI)</option>
+                                        <option value="LOCAL" th:selected="${chatbotStatus.preferredProvider == 'LOCAL'}">LOCAL (Offline Classroom Engine Only)</option>
+                                        <option value="GEMINI" th:selected="${chatbotStatus.preferredProvider == 'GEMINI'}">GEMINI (Google Gemini 2.0 Flash)</option>
+                                        <option value="OPENAI" th:selected="${chatbotStatus.preferredProvider == 'OPENAI'}">OPENAI (GPT-4o-mini)</option>
+                                        <option value="OPENROUTER" th:selected="${chatbotStatus.preferredProvider == 'OPENROUTER'}">OPENROUTER (Free/Custom OpenRouter Model)</option>
+                                        <option value="OLLAMA" th:selected="${chatbotStatus.preferredProvider == 'OLLAMA'}">OLLAMA (Local LLM Server)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label small mb-1">Runtime API Key (Gemini / OpenAI / OpenRouter, memory-only)</label>
+                                    <input type="password" name="apiKey" class="form-control form-control-sm"
+                                           placeholder="Leave blank to keep existing key" autocomplete="off">
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1">Model (Ollama / OpenRouter)</label>
+                                        <input type="text" name="model" class="form-control form-control-sm"
+                                               th:value="${chatbotStatus.preferredProvider == 'OPENROUTER' ? chatbotStatus.openrouterModel : chatbotStatus.ollamaModel}"
+                                               placeholder="llama3.2 or google/gemini-2.0-flash-exp:free">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small mb-1">Ollama URL</label>
+                                        <input type="text" name="ollamaUrl" class="form-control form-control-sm"
+                                               th:value="${chatbotStatus.ollamaUrl}" placeholder="http://localhost:11434/api/chat">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm mt-1">
+                                    <i class="bi bi-check2-circle me-1"></i>Apply Chatbot Engine
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

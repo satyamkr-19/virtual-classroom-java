@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${quiz.title})}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('quizzes')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar(${quiz.title})}"></header>
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <a th:href="@{/quizzes}" class="btn btn-outline-secondary btn-sm mb-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to Quizzes
+            </a>
+
+            <div class="vc-card p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <span class="badge bg-primary me-1" th:text="${quiz.subject.code + ' - ' + quiz.subject.name}"></span>
+                        <span class="badge bg-info text-dark" th:text="${quiz.timeLimitMinutes + ' Minutes'}"></span>
+                        <h4 class="fw-bold mt-2 mb-1" th:text="${quiz.title}">Title</h4>
+                        <p class="text-muted mb-0" th:text="${quiz.description}"></p>
+                    </div>
+                    <div class="text-end">
+                        <div class="fs-5 fw-bold text-primary" th:text="${quiz.totalMarks + ' Total Marks'}"></div>
+                        <div class="small text-muted mb-2" th:text="${#lists.size(quiz.questions) + ' Questions'}"></div>
+                        <a th:if="${!#lists.isEmpty(quiz.questions)}"
+                           th:href="@{'/future/exam/' + ${quiz.id}}"
+                           class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-stopwatch me-1"></i>Launch Timed Exam Mode
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Faculty/Admin Add MCQ Question -->
+            <div class="vc-card p-4 mb-4" sec:authorize="hasAnyRole('FACULTY', 'ADMIN')">
+                <h6 class="fw-bold mb-3">Add MCQ Question</h6>
+                <form th:action="@{'/quizzes/' + ${quiz.id} + '/questions'}" method="post">
+                    <div class="row g-3">
+                        <div class="col-md-10">
+                            <label class="form-label small fw-medium">Question</label>
+                            <input type="text" name="questionText" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-medium">Marks</label>
+                            <input type="number" name="marks" value="2" min="1" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Option A</label>
+                            <input type="text" name="optionA" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Option B</label>
+                            <input type="text" name="optionB" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Option C</label>
+                            <input type="text" name="optionC" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium">Option D</label>
+                            <input type="text" name="optionD" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-medium">Correct Option</label>
+                            <select name="correctOption" class="form-select form-select-sm" required>
+                                <option value="A">Option A</option>
+                                <option value="B">Option B</option>
+                                <option value="C">Option C</option>
+                                <option value="D">Option D</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm mt-3">Add Question</button>
+                </form>
+            </div>
+
+            <!-- Faculty/Admin Question Manager (Delete individual MCQs) -->
+            <div class="vc-card p-4 mb-4" sec:authorize="hasAnyRole('FACULTY', 'ADMIN')">
+                <h6 class="fw-bold mb-3">Quiz Questions (<span th:text="${#lists.size(quiz.questions)}">0</span>)</h6>
+                <div th:if="${#lists.isEmpty(quiz.questions)}" class="text-muted small">No questions added yet.</div>
+                <div th:each="q, iter : ${quiz.questions}" class="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                        <strong class="small" th:text="${'Q' + (iter.index + 1) + '. ' + q.questionText}">Question</strong>
+                        <div class="small text-muted mt-1"
+                             th:text="${'A) ' + q.optionA + ' | B) ' + q.optionB + ' | C) ' + q.optionC + ' | D) ' + q.optionD}"></div>
+                        <span class="badge bg-success mt-1" th:text="${'Answer: ' + q.correctOption + ' (' + q.marks + ' marks)'}"></span>
+                    </div>
+                    <form th:action="@{'/quizzes/' + ${quiz.id} + '/questions/' + ${q.id} + '/delete'}" method="post">
+                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Remove question"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Take Quiz Form (Students) -->
+            <div class="vc-card p-4 mb-4" sec:authorize="hasRole('STUDENT')">
+                <div th:if="${#lists.isEmpty(quiz.questions)}" class="text-muted">No questions added to this quiz yet.</div>
+                <form th:if="${!#lists.isEmpty(quiz.questions)}" th:action="@{'/quizzes/' + ${quiz.id} + '/submit'}" method="post">
+                    <div th:each="q, iter : ${quiz.questions}" class="border rounded-3 p-3 mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <strong th:text="${'Q' + (iter.index + 1) + '. ' + q.questionText}">Question</strong>
+                            <span class="badge bg-light text-dark border" th:text="${q.marks + ' marks'}"></span>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" th:name="${'q_' + q.id}" value="A" th:id="${'a_' + q.id}" required>
+                            <label class="form-check-label" th:for="${'a_' + q.id}" th:text="${'A) ' + q.optionA}"></label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" th:name="${'q_' + q.id}" value="B" th:id="${'b_' + q.id}">
+                            <label class="form-check-label" th:for="${'b_' + q.id}" th:text="${'B) ' + q.optionB}"></label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" th:name="${'q_' + q.id}" value="C" th:id="${'c_' + q.id}">
+                            <label class="form-check-label" th:for="${'c_' + q.id}" th:text="${'C) ' + q.optionC}"></label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" th:name="${'q_' + q.id}" value="D" th:id="${'d_' + q.id}">
+                            <label class="form-check-label" th:for="${'d_' + q.id}" th:text="${'D) ' + q.optionD}"></label>
+                        </div>
+                        <div sec:authorize="hasAnyRole('FACULTY','ADMIN')" class="small text-success mt-2 fw-semibold"
+                             th:text="${'Answer Key: ' + q.correctOption}"></div>
+                    </div>
+                    <button type="submit" class="btn btn-success px-4">
+                        <i class="bi bi-check2-circle me-1"></i>Submit Quiz for Auto-Grading
+                    </button>
+                </form>
+            </div>
+
+            <!-- Results Table (Faculty/Admin sees all, Student sees own) -->
+            <div class="vc-card p-4" th:if="${attempts != null && !#lists.isEmpty(attempts)}">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0">Student Submissions</h6>
+                    <a sec:authorize="hasAnyRole('FACULTY','ADMIN')" th:href="@{/faculty/export/grades.csv}"
+                       class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export Grades (.csv)
+                    </a>
+                </div>
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Student</th><th>Score</th><th>Percentage</th><th>Submitted</th></tr></thead>
+                    <tbody>
+                    <tr th:each="at : ${attempts}">
+                        <td th:text="${at.student.fullName + ' (@' + at.student.username + ')'}"></td>
+                        <td th:text="${at.score + ' / ' + at.totalMarks}"></td>
+                        <td><span class="badge bg-primary" th:text="${at.percentage + '%'}"></span></td>
+                        <td class="small text-muted" th:text="${#temporals.format(at.submittedAt, 'dd MMM yyyy HH:mm')}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="vc-card p-4" th:if="${myAttempts != null && !#lists.isEmpty(myAttempts)}">
+                <h6 class="fw-bold mb-3">Your Past Attempts</h6>
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Score</th><th>Percentage</th><th>Submitted</th></tr></thead>
+                    <tbody>
+                    <tr th:each="at : ${myAttempts}">
+                        <td th:text="${at.score + ' / ' + at.totalMarks}"></td>
+                        <td><span class="badge bg-success" th:text="${at.percentage + '%'}"></span></td>
+                        <td class="small text-muted" th:text="${#temporals.format(at.submittedAt, 'dd MMM yyyy HH:mm')}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

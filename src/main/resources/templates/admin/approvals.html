@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Signup Approvals')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('approvals')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Pending Signup Requests')}"></header>
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <!-- Pending Students -->
+            <div class="vc-card p-4 mb-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-person-plus me-2 text-primary"></i>Pending Student Requests</h6>
+                <div th:if="${#lists.isEmpty(pendingStudents)}" class="text-muted small">No pending student signup requests.</div>
+                <div class="table-responsive" th:if="${!#lists.isEmpty(pendingStudents)}">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Name</th><th>Username</th><th>Branch</th><th>Year</th><th>Phone</th><th>Actions</th></tr></thead>
+                        <tbody>
+                        <tr th:each="u : ${pendingStudents}">
+                            <td th:text="${u.fullName}"></td>
+                            <td th:text="${u.username}"></td>
+                            <td th:text="${u.branch}"></td>
+                            <td th:text="${u.academicYear}"></td>
+                            <td th:text="${u.phoneNumber}"></td>
+                            <td class="d-flex gap-1">
+                                <form th:action="@{'/admin/users/' + ${u.id} + '/approve'}" method="post">
+                                    <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                                </form>
+                                <form th:action="@{'/admin/users/' + ${u.id} + '/reject'}" method="post">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pending Faculty -->
+            <div class="vc-card p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-person-workspace me-2 text-info"></i>Pending Faculty Requests</h6>
+                <div th:if="${#lists.isEmpty(pendingFaculty)}" class="text-muted small">No pending faculty signup requests.</div>
+                <div class="table-responsive" th:if="${!#lists.isEmpty(pendingFaculty)}">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Name</th><th>Username</th><th>Branch</th><th>Subject</th><th>Phone</th><th>Actions</th></tr></thead>
+                        <tbody>
+                        <tr th:each="u : ${pendingFaculty}">
+                            <td th:text="${u.fullName}"></td>
+                            <td th:text="${u.username}"></td>
+                            <td th:text="${u.branch}"></td>
+                            <td th:text="${u.assignedSubject}"></td>
+                            <td th:text="${u.phoneNumber}"></td>
+                            <td class="d-flex gap-1">
+                                <form th:action="@{'/admin/users/' + ${u.id} + '/approve'}" method="post">
+                                    <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                                </form>
+                                <form th:action="@{'/admin/users/' + ${u.id} + '/reject'}" method="post">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

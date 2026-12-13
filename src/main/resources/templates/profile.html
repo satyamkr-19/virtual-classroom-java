@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Profile')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('profile')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('My Profile')}"></header>
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="vc-card p-4 text-center">
+                        <img th:if="${user.avatarPath != null}"
+                             th:src="@{'/profile/avatar/' + ${user.id}}"
+                             alt="Profile Picture"
+                             class="mx-auto mb-3 rounded-circle border"
+                             style="width: 96px; height: 96px; object-fit: cover;">
+                        <div th:if="${user.avatarPath == null}"
+                             class="mx-auto mb-3 rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center"
+                             style="width: 96px; height: 96px; font-size: 2.2rem;">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+                        <h5 class="fw-bold mb-1" th:text="${user.fullName}">Name</h5>
+                        <p class="text-muted small mb-2" th:text="'@' + ${user.username}">@username</p>
+                        <div class="mb-3">
+                            <span class="badge bg-primary" th:text="${user.role}">STUDENT</span>
+                            <span th:if="${user.branch != null}" class="badge bg-info text-dark ms-1" th:text="${user.branch}">COMP</span>
+                            <span th:if="${user.academicYear != null}" class="badge bg-secondary ms-1" th:text="${user.academicYear}">TE</span>
+                        </div>
+                        <form th:action="@{/profile/avatar}" method="post" enctype="multipart/form-data"
+                              data-loading-text="Uploading..." class="border-top pt-3 text-start">
+                            <label class="form-label small fw-medium">Change Profile Picture</label>
+                            <div class="input-group input-group-sm">
+                                <input type="file" name="avatar" accept="image/*" class="form-control" required>
+                                <button type="submit" class="btn btn-outline-primary">Upload</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="vc-card p-4">
+                        <h6 class="fw-bold mb-3">Edit Profile Details</h6>
+                        <form th:action="@{/profile/update}" method="post">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-medium">Full Name</label>
+                                    <input type="text" name="fullName" class="form-control" th:value="${user.fullName}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-medium">Email</label>
+                                    <input type="email" name="email" class="form-control" th:value="${user.email}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-medium">Phone Number</label>
+                                    <input type="text" name="phoneNumber" class="form-control" th:value="${user.phoneNumber}">
+                                </div>
+                                <div class="col-md-6" th:if="${user.role.name() != 'ADMIN'}">
+                                    <label class="form-label small fw-medium">Branch</label>
+                                    <select name="branch" class="form-select">
+                                        <option th:each="b : ${branches}" th:value="${b}"
+                                                th:selected="${user.branch == b}"
+                                                th:text="${b.name() + ' - ' + b.displayName}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6" th:if="${user.role.name() == 'STUDENT'}">
+                                    <label class="form-label small fw-medium">Academic Year</label>
+                                    <select name="academicYear" class="form-select">
+                                        <option th:each="y : ${years}" th:value="${y}"
+                                                th:selected="${user.academicYear == y}"
+                                                th:text="${y.displayName}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6" th:if="${user.role.name() == 'FACULTY'}">
+                                    <label class="form-label small fw-medium">Subject Taught</label>
+                                    <input type="text" name="assignedSubject" class="form-control" th:value="${user.assignedSubject}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-medium">New Password (leave blank to keep current)</label>
+                                    <input type="password" name="newPassword" class="form-control" placeholder="••••••••">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary mt-4">Save Changes</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

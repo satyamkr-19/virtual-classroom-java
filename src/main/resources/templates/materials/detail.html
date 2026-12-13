@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${material.title})}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('materials')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Material Viewer')}"></header>
+        <main class="vc-content">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <a th:href="@{/materials}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Materials
+                </a>
+                <form th:action="@{'/materials/' + ${material.id} + '/toggle-complete'}" method="post">
+                    <input type="hidden" name="redirectTo" value="detail">
+                    <button type="submit" class="btn btn-sm"
+                            th:classappend="${isCompleted} ? 'btn-success' : 'btn-outline-success'">
+                        <i class="bi me-1" th:classappend="${isCompleted} ? 'bi-check-circle-fill' : 'bi-circle'"></i>
+                        <span th:text="${isCompleted} ? 'Completed' : 'Mark Completed'">Mark Completed</span>
+                    </button>
+                </form>
+            </div>
+
+            <div class="vc-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <span class="badge bg-primary me-1" th:text="${material.type}">PDF</span>
+                        <span class="badge bg-secondary" th:text="${material.subject.code + ' - ' + material.subject.name}"></span>
+                        <h4 class="fw-bold mt-2 mb-1" th:text="${material.title}">Title</h4>
+                        <p class="text-muted mb-0" th:text="${material.description}"></p>
+                    </div>
+                    <div th:if="${material.localFile}">
+                        <a th:href="@{'/materials/' + ${material.id} + '/file?download=true'}" class="btn btn-primary btn-sm">
+                            <i class="bi bi-download me-1"></i>Download (<span th:text="${material.fileName}">file</span>)
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Built-in PDF Viewer -->
+                <div th:if="${material.localFile && material.contentType != null && material.contentType.contains('pdf')}"
+                     class="ratio ratio-16x9 border rounded overflow-hidden">
+                    <iframe th:src="@{'/materials/' + ${material.id} + '/file'}" title="PDF Viewer"></iframe>
+                </div>
+
+                <!-- Built-in HTML5 Video Player -->
+                <div th:if="${material.localFile && material.contentType != null && material.contentType.startsWith('video/')}"
+                     class="border rounded overflow-hidden bg-black">
+                    <video controls class="w-100" style="max-height: 520px;">
+                        <source th:src="@{'/materials/' + ${material.id} + '/file'}" th:type="${material.contentType}">
+                    </video>
+                </div>
+
+                <!-- Non-PDF/Non-Video local files (e.g. PPTX/DOCX) -->
+                <div th:if="${material.localFile && (material.contentType == null || (!material.contentType.contains('pdf') && !material.contentType.startsWith('video/')))}"
+                     class="alert alert-info mb-0">
+                    <i class="bi bi-file-earmark-arrow-down me-2"></i>
+                    Uploaded file: <strong th:text="${material.fileName}">file</strong>.
+                    Use the Download button above to open it locally.
+                </div>
+
+                <!-- External Video / URL Preview -->
+                <div th:if="${material.externalUrl != null && !material.externalUrl.isBlank()}" class="mt-3">
+                    <div th:if="${material.externalUrl.contains('youtube.com/embed') || material.externalUrl.contains('player.vimeo.com')}"
+                         class="ratio ratio-16x9 border rounded overflow-hidden">
+                        <iframe th:src="${material.externalUrl}" allowfullscreen title="Lecture Video"></iframe>
+                    </div>
+                    <div th:unless="${material.externalUrl.contains('youtube.com/embed') || material.externalUrl.contains('player.vimeo.com')}"
+                         class="mt-2">
+                        <a th:href="${material.externalUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary">
+                            <i class="bi bi-box-arrow-up-right me-1"></i>Open External Resource
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

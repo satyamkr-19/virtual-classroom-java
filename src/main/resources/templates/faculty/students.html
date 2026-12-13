@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Student Roster')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('faculty_students')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Class Student Roster')}"></header>
+        <main class="vc-content">
+            <div class="vc-card p-3 mb-4">
+                <form th:action="@{/faculty/students}" method="get" class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">Branch</label>
+                        <select name="branch" class="form-select form-select-sm">
+                            <option value="">All Branches</option>
+                            <option th:each="b : ${branches}" th:value="${b}"
+                                    th:selected="${selectedBranch == b}" th:text="${b.name() + ' - ' + b.displayName}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">Academic Year</label>
+                        <select name="year" class="form-select form-select-sm">
+                            <option value="">All Years</option>
+                            <option th:each="y : ${years}" th:value="${y}"
+                                    th:selected="${selectedYear == y}" th:text="${y.displayName}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filter Roster</button>
+                        <a th:href="@{/faculty/students}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="vc-card p-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                    <h6 class="fw-bold mb-0">Approved Students (<span th:text="${#lists.size(students)}">0</span>)</h6>
+                    <div class="d-flex gap-2">
+                        <a th:href="@{/faculty/export/grades.csv}" class="btn btn-outline-success btn-sm">
+                            <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export Grades (.csv)
+                        </a>
+                        <a th:href="@{/faculty/export/attendance.csv}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-download me-1"></i>Export Attendance (.csv)
+                        </a>
+                    </div>
+                </div>
+                <div th:if="${#lists.isEmpty(students)}" class="text-muted small">No students match the selected branch/year.</div>
+                <div class="table-responsive" th:if="${!#lists.isEmpty(students)}">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                        <tr><th>Name</th><th>Username</th><th>Branch</th><th>Year</th><th>Email</th><th>Phone</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="s : ${students}">
+                            <td class="fw-semibold" th:text="${s.fullName}">Name</td>
+                            <td class="text-muted small" th:text="${'@' + s.username}">@user</td>
+                            <td><span class="badge bg-primary" th:text="${s.branch}">COMP</span></td>
+                            <td th:text="${s.academicYear}">TE</td>
+                            <td th:text="${s.email}">email</td>
+                            <td th:text="${s.phoneNumber}">phone</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

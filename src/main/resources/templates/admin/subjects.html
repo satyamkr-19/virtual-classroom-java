@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Subjects Catalog')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('subjects')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Subjects Catalog')}"></header>
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="vc-card p-4">
+                        <h6 class="fw-bold mb-3">Add Subject</h6>
+                        <form th:action="@{/admin/subjects/create}" method="post">
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Subject Code</label>
+                                <input type="text" name="code" class="form-control form-control-sm" placeholder="e.g., CS401" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Subject Name</label>
+                                <input type="text" name="name" class="form-control form-control-sm" placeholder="e.g., Machine Learning" required>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-medium">Branch</label>
+                                    <select name="branch" class="form-select form-select-sm">
+                                        <option th:each="b : ${branches}" th:value="${b}" th:text="${b}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-medium">Year</label>
+                                    <select name="academicYear" class="form-select form-select-sm">
+                                        <option th:each="y : ${years}" th:value="${y}" th:text="${y}"></option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Description</label>
+                                <textarea name="description" rows="2" class="form-control form-control-sm"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm w-100">Add Subject</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-8">
+                    <div class="vc-card p-4">
+                        <h6 class="fw-bold mb-3">Configured Subjects</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead><tr><th>Code</th><th>Name</th><th>Branch</th><th>Year</th><th>Description</th><th>Action</th></tr></thead>
+                                <tbody>
+                                <tr th:each="s : ${subjects}">
+                                    <td><span class="badge bg-primary" th:text="${s.code}"></span></td>
+                                    <td class="fw-semibold" th:text="${s.name}"></td>
+                                    <td th:text="${s.branch}"></td>
+                                    <td th:text="${s.academicYear}"></td>
+                                    <td class="small text-muted" th:text="${s.description}"></td>
+                                    <td>
+                                        <form th:action="@{'/admin/subjects/' + ${s.id} + '/delete'}" method="post">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

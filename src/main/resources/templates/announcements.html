@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Announcements')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('announcements')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Classroom Announcements')}"></header>
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-4" sec:authorize="hasAnyRole('FACULTY', 'ADMIN')">
+                    <div class="vc-card p-4">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle me-2 text-primary"></i>Post Announcement</h6>
+                        <form th:action="@{/announcements/create}" method="post">
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Title</label>
+                                <input type="text" name="title" class="form-control" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Message</label>
+                                <textarea name="content" rows="4" class="form-control" required></textarea>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-medium">Target Branch</label>
+                                    <select name="branch" class="form-select form-select-sm">
+                                        <option value="">All Branches</option>
+                                        <option th:each="b : ${branches}" th:value="${b}" th:text="${b}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-medium">Target Year</label>
+                                    <select name="academicYear" class="form-select form-select-sm">
+                                        <option value="">All Years</option>
+                                        <option th:each="y : ${years}" th:value="${y}" th:text="${y}"></option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" name="pinned" value="true" id="pinCheck">
+                                <label class="form-check-label small" for="pinCheck">Pin to top</label>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Publish Notice</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div th:class="${#authorization.expression('hasAnyRole(''FACULTY'',''ADMIN'')')} ? 'col-lg-8' : 'col-12'">
+                    <div class="vc-card p-4">
+                        <h6 class="fw-bold mb-3">All Notices &amp; Updates</h6>
+                        <div th:if="${#lists.isEmpty(announcements)}" class="text-muted">No announcements yet.</div>
+                        <div th:each="a : ${announcements}" class="border rounded-3 p-3 mb-3 bg-light bg-opacity-50">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span th:if="${a.pinned}" class="badge bg-warning text-dark me-1">Pinned</span>
+                                    <span class="badge bg-secondary" th:text="${a.branch != null ? a.branch : 'All Branches'}"></span>
+                                    <span th:if="${a.academicYear != null}" class="badge bg-info text-dark" th:text="${a.academicYear}"></span>
+                                    <h6 class="fw-bold mt-2 mb-1" th:text="${a.title}">Title</h6>
+                                </div>
+                                <form sec:authorize="hasAnyRole('FACULTY', 'ADMIN')"
+                                      th:action="@{'/announcements/' + ${a.id} + '/delete'}" method="post">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                            <p class="mb-2" th:text="${a.content}"></p>
+                            <div class="small text-muted"
+                                 th:text="${'Posted by ' + a.postedBy.fullName + ' on ' + #temporals.format(a.createdAt, 'dd MMM yyyy HH:mm')}"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

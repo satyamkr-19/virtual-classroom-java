@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Live Chat')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('chat')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Live Classroom Chat Rooms')}"></header>
+        <main class="vc-content">
+            <div class="row g-4">
+                <!-- Subject Channels -->
+                <div class="col-lg-3">
+                    <div class="vc-card p-3">
+                        <h6 class="fw-bold mb-3">Subject Channels</h6>
+                        <div class="list-group list-group-flush">
+                            <a th:each="s : ${subjects}"
+                               th:href="@{'/chat?subjectId=' + ${s.id}}"
+                               class="list-group-item list-group-item-action rounded-2 mb-1 border-0"
+                               th:classappend="${activeSubject != null && activeSubject.id == s.id} ? 'active'">
+                                <div class="fw-semibold small" th:text="${s.code}">CS301</div>
+                                <div class="small opacity-75" th:text="${s.name}">Subject</div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live WebSocket Chat Panel -->
+                <div class="col-lg-9">
+                    <div class="vc-card p-4" th:if="${activeSubject != null}">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <h5 class="fw-bold mb-0" th:text="${activeSubject.code + ' - ' + activeSubject.name}">Channel</h5>
+                                <div class="small text-muted">Real-time subject discussion powered by WebSockets</div>
+                            </div>
+                            <span id="wsStatus" class="badge bg-secondary">Connecting...</span>
+                        </div>
+
+                        <div class="vc-chat-box mb-3" id="chatMessages">
+                            <div th:each="m : ${messages}"
+                                 class="vc-chat-msg"
+                                 th:classappend="${m.sender.username == currentUser.username} ? 'self'">
+                                <div class="d-flex justify-content-between align-items-center mb-1 gap-3">
+                                    <span class="small fw-bold">
+                                        <span th:text="${m.sender.fullName}">User</span>
+                                        <span class="badge bg-secondary ms-1" style="font-size: 0.65rem;" th:text="${m.sender.role}">ROLE</span>
+                                    </span>
+                                    <span class="text-muted" style="font-size: 0.72rem;"
+                                          th:text="${#temporals.format(m.sentAt, 'HH:mm')}">10:00</span>
+                                </div>
+                                <div class="small" th:text="${m.content}">Message</div>
+                            </div>
+                        </div>
+
+                        <form id="chatForm" class="d-flex gap-2">
+                            <input type="text" id="chatInput" class="form-control"
+                                   placeholder="Type a message to the classroom..." autocomplete="off" required>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-send-fill me-1"></i>Send
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/webjars/sockjs-client/1.5.1/sockjs.min.js}"></script>
+<script th:src="@{/webjars/stomp-websocket/2.3.4/stomp.min.js}"></script>
+<script th:inline="javascript" th:if="${activeSubject != null}">
+    const subjectId = /*[[${activeSubject.id}]]*/ 1;
+    const currentUsername = /*[[${currentUser.username}]]*/ '';
+    const chatBox = document.getElementById('chatMessages');
+    const statusBadge = document.getElementById('wsStatus');
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    let stompClient = null;
+
+    function connectChat() {
+        const socket = new SockJS('/ws');
+        stompClient = Stomp.over(socket);
+        stompClient.debug = null;
+        stompClient.connect({}, function () {
+            statusBadge.className = 'badge bg-success';
+            statusBadge.textContent = 'Live Connected';
+            stompClient.subscribe('/topic/chat/' + subjectId, function (frame) {
+                const payload = JSON.parse(frame.body);
+                if (payload) appendMessage(payload);
+            });
+        }, function () {
+            statusBadge.className = 'badge bg-danger';
+            statusBadge.textContent = 'Disconnected';
+        });
+    }
+
+    function appendMessage(msg) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'vc-chat-msg' + (msg.senderUsername === currentUsername ? ' self' : '');
+
+        const header = document.createElement('div');
+        header.className = 'd-flex justify-content-between align-items-center mb-1 gap-3';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'small fw-bold';
+        nameSpan.textContent = msg.senderName + ' ';
+
+        const roleBadge = document.createElement('span');
+        roleBadge.className = 'badge bg-secondary ms-1';
+        roleBadge.style.fontSize = '0.65rem';
+        roleBadge.textContent = msg.senderRole;
+        nameSpan.appendChild(roleBadge);
+
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'text-muted';
+        timeSpan.style.fontSize = '0.72rem';
+        timeSpan.textContent = msg.sentTime;
+
+        header.appendChild(nameSpan);
+        header.appendChild(timeSpan);
+
+        const body = document.createElement('div');
+        body.className = 'small';
+        body.textContent = msg.content;
+
+        wrapper.appendChild(header);
+        wrapper.appendChild(body);
+        chatBox.appendChild(wrapper);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (text && stompClient && stompClient.connected) {
+            stompClient.send('/app/chat/' + subjectId, {}, JSON.stringify({ content: text }));
+            input.value = '';
+        }
+    });
+
+    connectChat();
+</script>
+</body>
+</html>

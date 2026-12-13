@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Live Whiteboard')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('future_whiteboard')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Collaborative Live Whiteboard')}"></header>
+        <main class="vc-content">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <a th:href="@{/future}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Back to 2027 Hub
+                </a>
+                <div class="d-flex align-items-center gap-2">
+                    <select class="form-select form-select-sm" onchange="location.href='/future/whiteboard?subjectId=' + this.value">
+                        <option th:each="s : ${subjects}" th:value="${s.id}"
+                                th:selected="${activeSubject != null && activeSubject.id == s.id}"
+                                th:text="${s.code + ' - ' + s.name}"></option>
+                    </select>
+                    <span id="wbStatus" class="badge bg-secondary">Connecting...</span>
+                </div>
+            </div>
+
+            <div class="vc-card p-3">
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                    <label class="small fw-semibold mb-0">Pen Color:
+                        <input type="color" id="penColor" value="#4f46e5" class="form-control form-control-color d-inline-block ms-1" style="width: 40px; height: 28px;">
+                    </label>
+                    <label class="small fw-semibold mb-0">Size:
+                        <input type="range" id="penWidth" min="2" max="14" value="3" class="align-middle ms-1">
+                    </label>
+                    <button type="button" class="btn btn-outline-danger btn-sm ms-auto" onclick="clearBoard(true)">
+                        <i class="bi bi-eraser me-1"></i>Clear Board
+                    </button>
+                </div>
+
+                <canvas id="wbCanvas" width="1000" height="480"
+                        class="w-100 border rounded bg-white" style="touch-action: none; cursor: crosshair;"></canvas>
+                <div class="small text-muted mt-2" id="lastAuthor">Draw anywhere — strokes sync live across connected students &amp; faculty.</div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script th:src="@{/webjars/sockjs-client/1.5.1/sockjs.min.js}"></script>
+<script th:src="@{/webjars/stomp-websocket/2.3.4/stomp.min.js}"></script>
+<script th:inline="javascript" th:if="${activeSubject != null}">
+    const subjectId = /*[[${activeSubject.id}]]*/ 1;
+    const canvas = document.getElementById('wbCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusEl = document.getElementById('wbStatus');
+    let drawing = false;
+    let lastX = 0, lastY = 0;
+    let stomp = null;
+
+    function connectWb() {
+        const sock = new SockJS('/ws');
+        stomp = Stomp.over(sock);
+        stomp.debug = null;
+        stomp.connect({}, () => {
+            statusEl.className = 'badge bg-success';
+            statusEl.textContent = 'Live Synced';
+            stomp.subscribe('/topic/whiteboard/' + subjectId, (msg) => {
+                const ev = JSON.parse(msg.body);
+                if (!ev) return;
+                if (ev.type === 'CLEAR') {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                } else if (ev.type === 'DRAW') {
+                    drawLine(ev.x1, ev.y1, ev.x2, ev.y2, ev.color, ev.width);
+                    document.getElementById('lastAuthor').textContent = 'Last stroke by ' + ev.author;
+                }
+            });
+        });
+    }
+
+    function drawLine(x1, y1, x2, y2, color, width) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+    }
+
+    function clearBoard(broadcast) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (broadcast && stomp && stomp.connected) {
+            stomp.send('/app/whiteboard/' + subjectId, {}, JSON.stringify({ type: 'CLEAR', x1: 0, y1: 0, x2: 0, y2: 0, color: '#000', width: 1 }));
+        }
+    }
+
+    function getCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return [(clientX - rect.left) * scaleX, (clientY - rect.top) * scaleY];
+    }
+
+    function start(e) {
+        drawing = true;
+        [lastX, lastY] = getCoords(e);
+    }
+
+    function move(e) {
+        if (!drawing) return;
+        e.preventDefault();
+        const [x, y] = getCoords(e);
+        const color = document.getElementById('penColor').value;
+        const width = parseInt(document.getElementById('penWidth').value, 10);
+        drawLine(lastX, lastY, x, y, color, width);
+        if (stomp && stomp.connected) {
+            stomp.send('/app/whiteboard/' + subjectId, {}, JSON.stringify({
+                type: 'DRAW', x1: lastX, y1: lastY, x2: x, y2: y, color: color, width: width
+            }));
+        }
+        [lastX, lastY] = [x, y];
+    }
+
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', () => drawing = false);
+    canvas.addEventListener('touchstart', start);
+    canvas.addEventListener('touchmove', move);
+    window.addEventListener('touchend', () => drawing = false);
+
+    connectWb();
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Welcome')}"></head>
+<body>
+<nav class="navbar navbar-expand-lg border-bottom bg-body-tertiary sticky-top">
+    <div class="container">
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2" th:href="@{/}">
+            <span class="vc-brand-icon"><i class="bi bi-mortarboard-fill"></i></span>
+            <span>Virtual Classroom</span>
+        </a>
+        <div class="d-flex align-items-center gap-2">
+            <button id="themeToggleBtn" type="button" class="btn btn-outline-secondary btn-sm" onclick="toggleTheme()" title="Toggle Theme">
+                <i id="themeIcon" class="bi bi-moon-stars"></i>
+            </button>
+            <a th:href="@{/login}" class="btn btn-outline-primary btn-sm px-3">Sign In</a>
+            <a th:href="@{/register}" class="btn btn-primary btn-sm px-3">Register</a>
+        </div>
+    </div>
+</nav>
+
+<section class="py-5 text-white vc-landing-hero">
+    <div class="container py-4">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge bg-warning text-dark mb-3">Engineering Campus Portal &bull; COMP / IT / MECH / ENTC</span>
+                <h1 class="display-5 fw-bold mb-3">One Smart Classroom for Notes, Live Doubts, Quizzes &amp; Java Labs.</h1>
+                <p class="lead text-white-50 mb-4">
+                    Access subject-wise PPTs, PDFs, and video lectures, join real-time WebSocket chat &amp; whiteboards,
+                    compile Java 21 code in-browser, and track progress with AI flashcards and gamified XP.
+                </p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a th:href="@{/login}" class="btn btn-light btn-lg fw-semibold px-4">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Open Portal (Demo Ready)
+                    </a>
+                    <a th:href="@{/register}" class="btn btn-outline-light btn-lg px-4">Create Student / Faculty Account</a>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-lg rounded-4 bg-dark bg-opacity-50 text-white p-4">
+                    <h6 class="fw-bold mb-3"><i class="bi bi-activity me-2 text-info"></i>Live Campus Snapshot</h6>
+                    <div class="row g-3 text-center">
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-3 fw-bold" th:text="${summary.totalStudents}">0</div>
+                                <div class="small text-white-50">Students</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-3 fw-bold" th:text="${summary.totalFaculty}">0</div>
+                                <div class="small text-white-50">Faculty</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-3 fw-bold" th:text="${summary.totalMaterials}">0</div>
+                                <div class="small text-white-50">Study Resources</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="p-3 rounded-3 bg-white bg-opacity-10">
+                                <div class="fs-3 fw-bold" th:text="${summary.totalQuizzes}">0</div>
+                                <div class="small text-white-50">Interactive Quizzes</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-5">
+    <div class="text-center mb-4">
+        <h3 class="fw-bold">Everything Students, Faculty &amp; Admins Need</h3>
+        <p class="text-muted">Built for FE, SE, TE &amp; BE academic workflows with 2027-ready tools.</p>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="vc-card p-4 h-100">
+                <div class="vc-stat-icon bg-primary bg-opacity-10 text-primary mb-3"><i class="bi bi-collection-play"></i></div>
+                <h5 class="fw-bold">Unified Study Library</h5>
+                <p class="small text-muted mb-0">Built-in PDF &amp; HTML5 video viewer with branch/year filters and completion tracking.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="vc-card p-4 h-100">
+                <div class="vc-stat-icon bg-info bg-opacity-10 text-info mb-3"><i class="bi bi-easel"></i></div>
+                <h5 class="fw-bold">Live Chat, Video &amp; Whiteboard</h5>
+                <p class="small text-muted mb-0">WebSocket subject chat rooms, collaborative live canvas, and Jitsi classrooms with auto-attendance.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="vc-card p-4 h-100">
+                <div class="vc-stat-icon bg-success bg-opacity-10 text-success mb-3"><i class="bi bi-stars"></i></div>
+                <h5 class="fw-bold">AI Workbench &amp; Java 21 Lab</h5>
+                <p class="small text-muted mb-0">Generate flashcards &amp; draft MCQs from notes, run Java code in-browser, and earn XP badges.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Doubts & Q&A')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('doubts')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Doubt Forum & Q&A')}"></header>
+        <main class="vc-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="row g-4">
+                <!-- Ask a Doubt Form -->
+                <div class="col-lg-4">
+                    <div class="vc-card p-4">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-question-circle me-2 text-primary"></i>Ask a Doubt</h6>
+                        <form th:action="@{/doubts/ask}" method="post">
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Subject</label>
+                                <select name="subjectId" class="form-select form-select-sm" required>
+                                    <option th:each="s : ${subjects}" th:value="${s.id}"
+                                            th:text="${s.code + ' - ' + s.name}"></option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Question Title</label>
+                                <input type="text" name="title" class="form-control form-control-sm"
+                                       placeholder="Summarize your doubt..." required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Details</label>
+                                <textarea name="content" rows="4" class="form-control form-control-sm"
+                                          placeholder="Describe what you tried or where you got stuck..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 btn-sm">Post Doubt</button>
+                        </form>
+                        <hr class="my-3">
+                        <a th:href="@{/future/ai}" class="btn btn-outline-info btn-sm w-100">
+                            <i class="bi bi-robot me-1"></i>Need Instant Help? Ask AI Draft
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Questions List -->
+                <div class="col-lg-8">
+                    <div class="vc-card p-3 mb-3">
+                        <form th:action="@{/doubts}" method="get" class="row g-2 align-items-end">
+                            <div class="col-md-4">
+                                <input type="text" name="q" class="form-control form-control-sm" th:value="${searchQuery}" placeholder="Search doubts...">
+                            </div>
+                            <div class="col-md-4">
+                                <select name="subjectId" class="form-select form-select-sm">
+                                    <option value="">All Subjects</option>
+                                    <option th:each="s : ${subjects}" th:value="${s.id}"
+                                            th:selected="${selectedSubjectId == s.id}" th:text="${s.code + ' - ' + s.name}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <select name="resolved" class="form-select form-select-sm">
+                                    <option value="">All</option>
+                                    <option value="true" th:selected="${selectedResolved == true}">Answered</option>
+                                    <option value="false" th:selected="${selectedResolved == false}">Open</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(doubts)}" class="vc-card p-4 text-center text-muted">
+                        No doubts found.
+                    </div>
+                    <div th:each="d : ${doubts}" class="vc-card p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <span class="badge bg-light text-dark border me-1" th:text="${d.subject.code}">CS301</span>
+                                <span class="badge" th:classappend="${d.resolved} ? 'bg-success' : 'bg-warning text-dark'"
+                                      th:text="${d.resolved} ? 'Answered' : 'Open'">Open</span>
+                                <h6 class="fw-bold mt-2 mb-1">
+                                    <a th:href="@{'/doubts/' + ${d.id}}" class="text-decoration-none text-dark" th:text="${d.title}">Title</a>
+                                </h6>
+                                <p class="small text-muted mb-2" th:text="${d.content}"></p>
+                                <div class="small text-secondary">
+                                    Asked by <strong th:text="${d.askedBy.fullName}">User</strong>
+                                    &bull; <span th:text="${#temporals.format(d.createdAt, 'dd MMM yyyy HH:mm')}"></span>
+                                </div>
+                            </div>
+                            <div class="text-end flex-shrink-0">
+                                <div class="badge bg-primary bg-opacity-10 text-primary mb-1"
+                                     th:text="${d.upvotes + ' votes'}">0 votes</div>
+                                <div class="small text-muted" th:text="${#lists.size(d.answers) + ' replies'}">0 replies</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

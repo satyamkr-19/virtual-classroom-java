@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign In')}"></head>
+<body class="auth-bg">
+<div class="container" style="max-width: 960px;">
+    <div class="row g-0 shadow-lg rounded-4 overflow-hidden bg-white">
+        <div class="col-lg-6 p-5 d-flex flex-column justify-content-between text-white vc-auth-hero">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-4">
+                    <span class="vc-brand-icon"><i class="bi bi-mortarboard-fill"></i></span>
+                    <h4 class="mb-0 fw-bold">Virtual Classroom</h4>
+                </div>
+                <h2 class="fw-bold mb-3">Collaborative Learning, Reimagined.</h2>
+                <p class="text-white-50 mb-4">
+                    Access lecture PPTs, PDFs, video lessons, ask doubts, join live subject chat rooms,
+                    and track quizzes &amp; assignments in one unified academic hub.
+                </p>
+                <div class="small bg-white bg-opacity-10 rounded-3 p-3">
+                    <div class="fw-semibold mb-2"><i class="bi bi-lightning-charge me-1"></i>Quick Demo Accounts (Click to Fill)</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-light" onclick="fillDemo('rahul_k','student123')">
+                            Student (rahul_k)
+                        </button>
+                        <button type="button" class="btn btn-sm btn-info text-dark" onclick="fillDemo('prof_sharma','faculty123')">
+                            Faculty (prof_sharma)
+                        </button>
+                        <button type="button" class="btn btn-sm btn-warning text-dark" onclick="fillDemo('admin','admin123')">
+                            Admin (admin)
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="small text-white-50 mt-4">
+                Engineering Branches: COMP &bull; IT &bull; MECH &bull; ENTC (FE &ndash; BE)
+            </div>
+        </div>
+
+        <div class="col-lg-6 p-5">
+            <h3 class="fw-bold mb-1">Welcome Back</h3>
+            <p class="text-muted mb-4">Sign in with your Student, Faculty, or Admin account.</p>
+
+            <div th:if="${loginError}" class="alert alert-danger py-2 small" th:text="${loginError}"></div>
+            <div th:if="${loggedOut}" class="alert alert-info py-2 small">You have been signed out.</div>
+            <div th:if="${successMsg}" class="alert alert-success py-2 small" th:text="${successMsg}"></div>
+
+            <form th:action="@{/login}" method="post">
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Username</label>
+                    <input type="text" id="usernameInput" name="username" class="form-control" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-medium">Password</label>
+                    <input type="password" id="passwordInput" name="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+                </button>
+            </form>
+
+            <div class="text-center mt-3">
+                <span class="text-muted small"><i class="bi bi-key me-1"></i>Forgot password? Contact your Administrator to reset it.</span>
+            </div>
+
+            <hr class="my-4">
+            <div class="text-center">
+                <span class="text-muted small">New to Virtual Classroom?</span>
+                <a th:href="@{/register}" class="fw-semibold text-decoration-none ms-1">Register as Student or Faculty</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function fillDemo(user, pass) {
+        document.getElementById('usernameInput').value = user;
+        document.getElementById('passwordInput').value = pass;
+    }
+</script>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

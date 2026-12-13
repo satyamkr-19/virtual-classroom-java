@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('2027 Innovation Hub')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('future_hub')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('2027 Next-Gen Virtual Classroom Hub')}"></header>
+        <main class="vc-content">
+            <div class="vc-card vc-hero-banner p-4 mb-4 text-white">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div>
+                        <span class="badge bg-warning text-dark mb-2">2027+ Future-Ready Suite</span>
+                        <h3 class="fw-bold mb-1">Next-Gen AI, Live Collaboration &amp; Mobile Hub</h3>
+                        <p class="mb-0 text-white-50">All 4 future feature suites integrated seamlessly into your Virtual Classroom.</p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a th:href="@{/future/calendar.ics}" class="btn btn-light btn-sm fw-semibold">
+                            <i class="bi bi-calendar-event me-1"></i>Export Schedule (.ics)
+                        </a>
+                        <a th:href="@{/api/v1/subjects}" target="_blank" class="btn btn-outline-light btn-sm">
+                            <i class="bi bi-braces me-1"></i>REST API
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- 1. AI Assistant -->
+                <div class="col-md-6">
+                    <div class="vc-card p-4 h-100">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="vc-stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-stars"></i></span>
+                            <h5 class="fw-bold mb-0">1. AI Learning &amp; Teaching Workbench</h5>
+                        </div>
+                        <p class="small text-muted">PDF/note summarizer, interactive study flashcards, 1-click MCQ quiz generator, 24/7 course-grounded doubt assistant, and assignment similarity checker.</p>
+                        <a th:href="@{/future/ai}" class="btn btn-primary btn-sm">Open AI Workbench</a>
+                    </div>
+                </div>
+
+                <!-- 2. Live Classroom, Whiteboard & Code Lab -->
+                <div class="col-md-6">
+                    <div class="vc-card p-4 h-100">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="vc-stat-icon bg-info bg-opacity-10 text-info"><i class="bi bi-camera-video"></i></span>
+                            <h5 class="fw-bold mb-0">2. Live Classes, Whiteboard &amp; Java Lab</h5>
+                        </div>
+                        <p class="small text-muted">Host Jitsi video classes with automatic attendance logging, draw together on a real-time WebSocket whiteboard, or compile &amp; run Java 21 code in-browser.</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a th:href="@{/future/live}" class="btn btn-info text-dark btn-sm fw-semibold">
+                                Live Classes (<span th:text="${liveCount}">0</span>)
+                            </a>
+                            <a th:href="@{/future/whiteboard}" class="btn btn-outline-primary btn-sm">Live Whiteboard</a>
+                            <a th:href="@{/future/codelab}" class="btn btn-outline-secondary btn-sm">Java Code Lab</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Exam Mode & Gamification -->
+                <div class="col-md-6">
+                    <div class="vc-card p-4 h-100">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="vc-stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-trophy"></i></span>
+                            <h5 class="fw-bold mb-0">3. Exam Mode, Gamification &amp; Insights</h5>
+                        </div>
+                        <p class="small text-muted">Countdown-timed shuffled exams with tab-switch detection, student XP/badges leaderboard, weak-topic recommendations, and at-risk student alerts.</p>
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <a th:href="@{/future/gamification}" class="btn btn-success btn-sm">Leaderboard &amp; Insights</a>
+                            <a th:if="${!#lists.isEmpty(quizzes)}"
+                               th:href="@{'/future/exam/' + ${quizzes[0].id}}"
+                               class="btn btn-outline-success btn-sm">Launch Timed Exam</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. PWA, Calendar Sync, Scheduler & Docker -->
+                <div class="col-md-6">
+                    <div class="vc-card p-4 h-100">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="vc-stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-phone"></i></span>
+                            <h5 class="fw-bold mb-0">4. Mobile PWA, REST API &amp; Cloud Ready</h5>
+                        </div>
+                        <p class="small text-muted">Installable PWA manifest &amp; service worker, automated deadline reminder scheduler, Google/Outlook `.ics` calendar export, JSON REST endpoints, and Docker Compose.</p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a th:href="@{/future-pwa/manifest.json}" target="_blank" class="btn btn-outline-secondary btn-sm">PWA Manifest</a>
+                            <a th:href="@{/api/v1/leaderboard}" target="_blank" class="btn btn-outline-secondary btn-sm">Leaderboard JSON</a>
+                            <a th:href="@{/api/v1/analytics}" target="_blank" class="btn btn-outline-secondary btn-sm">Analytics JSON</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/future-pwa/sw.js').catch(() => {});
+    }
+</script>
+</body>
+</html>

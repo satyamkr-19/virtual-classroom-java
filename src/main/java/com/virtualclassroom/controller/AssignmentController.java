@@ -1,5 +1,6 @@
 package com.virtualclassroom.controller;
 
+import com.virtualclassroom.future.service.CodeLabService;
 import com.virtualclassroom.model.Assignment;
 import com.virtualclassroom.model.AssignmentSubmission;
 import com.virtualclassroom.model.User;
@@ -31,15 +32,18 @@ public class AssignmentController {
     private final ClassroomService classroomService;
     private final UserService userService;
     private final FileStorageService fileStorageService;
+    private final CodeLabService codeLabService;
 
     public AssignmentController(AssessmentService assessmentService,
                                 ClassroomService classroomService,
                                 UserService userService,
-                                FileStorageService fileStorageService) {
+                                FileStorageService fileStorageService,
+                                CodeLabService codeLabService) {
         this.assessmentService = assessmentService;
         this.classroomService = classroomService;
         this.userService = userService;
         this.fileStorageService = fileStorageService;
+        this.codeLabService = codeLabService;
     }
 
     @GetMapping
@@ -57,11 +61,18 @@ public class AssignmentController {
                                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dueDate,
                                    @RequestParam(defaultValue = "100") int maxMarks,
                                    @RequestParam(required = false) MultipartFile attachment,
+                                   @RequestParam(defaultValue = "false") boolean codingAssignment,
+                                   @RequestParam(required = false) String starterCode,
+                                   @RequestParam(required = false) String expectedOutput,
                                    Authentication authentication,
                                    RedirectAttributes redirectAttributes) {
         User creator = userService.getByUsername(authentication.getName());
-        Assignment created = assessmentService.createAssignment(title, description, subjectId, dueDate, maxMarks, creator, attachment);
-        redirectAttributes.addFlashAttribute("successMsg", "Assignment created.");
+        Assignment created = assessmentService.createAssignment(
+                title, description, subjectId, dueDate, maxMarks, creator, attachment,
+                codingAssignment, starterCode, expectedOutput
+        );
+        redirectAttributes.addFlashAttribute("successMsg",
+                codingAssignment ? "Auto-graded Java coding assignment created." : "Assignment created.");
         return "redirect:/assignments/" + created.getId();
     }
 
@@ -88,6 +99,23 @@ public class AssignmentController {
         User student = userService.getByUsername(authentication.getName());
         assessmentService.submitAssignment(id, student, submissionText, file);
         redirectAttributes.addFlashAttribute("successMsg", "Assignment submitted successfully.");
+        return "redirect:/assignments/" + id;
+    }
+
+    @PostMapping("/{id}/auto-grade")
+    public String submitAndAutoGrade(@PathVariable Long id,
+                                     @RequestParam String sourceCode,
+                                     Authentication authentication,
+                                     RedirectAttributes redirectAttributes) {
+        User student = userService.getByUsername(authentication.getName());
+        try {
+            AssignmentSubmission sub = assessmentService.submitAndAutoGradeCodingAssignment(id, student, sourceCode, codeLabService);
+            redirectAttributes.addFlashAttribute("successMsg",
+                    "Auto-Graded: " + sub.getMarksObtained() + " / " + sub.getAssignment().getMaxMarks()
+                            + " marks — " + sub.getFeedback());
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("errorMsg", ex.getMessage());
+        }
         return "redirect:/assignments/" + id;
     }
 

@@ -16,11 +16,19 @@
 
             <div class="vc-card p-4 mb-4">
                 <span class="badge bg-primary me-1" th:text="${assignment.subject.code + ' - ' + assignment.subject.name}"></span>
+                <span th:if="${assignment.codingAssignment}" class="badge bg-success me-1">
+                    <i class="bi bi-terminal me-1"></i>Java 21 Auto-Graded
+                </span>
                 <span class="badge bg-info text-dark" th:text="${'Max Marks: ' + assignment.maxMarks}"></span>
                 <span th:if="${assignment.dueDate != null}" class="badge bg-warning text-dark ms-1"
                       th:text="${'Due: ' + assignment.dueDate}"></span>
                 <h4 class="fw-bold mt-2 mb-2" th:text="${assignment.title}">Title</h4>
                 <p class="mb-3" th:text="${assignment.description}"></p>
+                <div th:if="${assignment.codingAssignment}" sec:authorize="hasAnyRole('FACULTY', 'ADMIN')"
+                     class="p-2 px-3 rounded border bg-light small mb-3">
+                    <strong>Configured Test Spec:</strong>
+                    <pre class="mb-0 mt-1 font-monospace small" th:text="${assignment.expectedOutput}"></pre>
+                </div>
                 <div th:if="${assignment.attachmentPath != null}">
                     <a th:href="@{'/assignments/' + ${assignment.id} + '/attachment'}" class="btn btn-sm btn-outline-primary">
                         <i class="bi bi-paperclip me-1"></i>Download Reference (<span th:text="${assignment.attachmentName}"></span>)
@@ -40,7 +48,25 @@
                     </div>
                 </div>
 
-                <form th:action="@{'/assignments/' + ${assignment.id} + '/submit'}" method="post" enctype="multipart/form-data">
+                <!-- Auto-Graded Java Coding Editor (when assignment.codingAssignment == true) -->
+                <form th:if="${assignment.codingAssignment}"
+                      th:action="@{'/assignments/' + ${assignment.id} + '/auto-grade'}" method="post">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label small fw-semibold mb-0">Java 21 Solution (<code>public class Main</code>)</label>
+                        <span class="small text-muted">Compiles &amp; runs against faculty test cases automatically</span>
+                    </div>
+                    <div class="vc-code-editor-wrap mb-3">
+                        <textarea name="sourceCode" rows="12" class="form-control vc-code-textarea" required
+                                  th:text="${mySubmission != null && mySubmission.submissionText != null && !mySubmission.submissionText.isBlank() ? mySubmission.submissionText : assignment.starterCode}"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-sm">
+                        <i class="bi bi-play-circle-fill me-1"></i>Run Tests &amp; Auto-Grade Submission
+                    </button>
+                </form>
+
+                <!-- Standard Text / File Submission Form -->
+                <form th:unless="${assignment.codingAssignment}"
+                      th:action="@{'/assignments/' + ${assignment.id} + '/submit'}" method="post" enctype="multipart/form-data">
                     <div class="mb-3">
                         <label class="form-label small fw-medium">Answer / Notes / Repository Link</label>
                         <textarea name="submissionText" rows="4" class="form-control"
@@ -72,7 +98,9 @@
                             <i class="bi bi-download me-1"></i><span th:text="${sub.fileName}">File</span>
                         </a>
                     </div>
-                    <p class="small bg-light p-2 rounded mb-3" th:text="${sub.submissionText}"></p>
+                    <p th:if="${!assignment.codingAssignment}" class="small bg-light p-2 rounded mb-3" th:text="${sub.submissionText}"></p>
+                    <pre th:if="${assignment.codingAssignment}" class="small bg-light p-2 rounded mb-3 font-monospace"
+                         style="white-space: pre-wrap;" th:text="${sub.submissionText}"></pre>
 
                     <form th:action="@{'/assignments/submissions/' + ${sub.id} + '/grade'}" method="post" class="row g-2 align-items-end">
                         <input type="hidden" name="assignmentId" th:value="${assignment.id}">

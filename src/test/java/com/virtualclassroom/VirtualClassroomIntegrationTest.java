@@ -253,4 +253,37 @@ class VirtualClassroomIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(content().string(containsString("Page Not Found")));
     }
+
+    @Test
+    @WithMockUser(username = "rahul_k", roles = {"STUDENT"})
+    void studentCanSubmitAndAutoGradeCodingAssignment() throws Exception {
+        var codingAssignment = assessmentService.getAllAssignments().stream()
+                .filter(a -> a.isCodingAssignment())
+                .findFirst()
+                .orElseThrow();
+
+        String workingJava = """
+                import java.util.Scanner;
+                public class Main {
+                    public static void main(String[] args) {
+                        Scanner sc = new Scanner(System.in);
+                        int n = sc.hasNextInt() ? sc.nextInt() : 0;
+                        long f = 1;
+                        for (int i = 2; i <= n; i++) f *= i;
+                        System.out.println(f);
+                    }
+                }
+                """;
+
+        mockMvc.perform(post("/assignments/" + codingAssignment.getId() + "/auto-grade")
+                        .with(csrf())
+                        .param("sourceCode", workingJava))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/assignments/" + codingAssignment.getId()));
+
+        var student = userService.getByUsername("rahul_k");
+        var submission = assessmentService.getStudentSubmission(codingAssignment.getId(), student.getId()).orElseThrow();
+        assertThat(submission.getMarksObtained()).isEqualTo(codingAssignment.getMaxMarks());
+        assertThat(submission.getFeedback()).contains("3/3 test cases passed");
+    }
 }

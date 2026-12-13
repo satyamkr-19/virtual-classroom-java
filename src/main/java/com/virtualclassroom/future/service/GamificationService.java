@@ -1,7 +1,9 @@
 package com.virtualclassroom.future.service;
 
+import com.virtualclassroom.future.model.FocusSessionLog;
 import com.virtualclassroom.future.repository.AttendanceRecordRepository;
 import com.virtualclassroom.future.repository.CodeLabRunRepository;
+import com.virtualclassroom.future.repository.FocusSessionLogRepository;
 import com.virtualclassroom.model.*;
 import com.virtualclassroom.model.enums.AccountStatus;
 import com.virtualclassroom.model.enums.Role;
@@ -21,6 +23,7 @@ public class GamificationService {
     private final StudyMaterialRepository materialRepository;
     private final AttendanceRecordRepository attendanceRepository;
     private final CodeLabRunRepository codeLabRunRepository;
+    private final FocusSessionLogRepository focusRepo;
 
     public GamificationService(UserRepository userRepository,
                                MaterialProgressRepository progressRepository,
@@ -29,7 +32,8 @@ public class GamificationService {
                                AssignmentSubmissionRepository submissionRepository,
                                StudyMaterialRepository materialRepository,
                                AttendanceRecordRepository attendanceRepository,
-                               CodeLabRunRepository codeLabRunRepository) {
+                               CodeLabRunRepository codeLabRunRepository,
+                               FocusSessionLogRepository focusRepo) {
         this.userRepository = userRepository;
         this.progressRepository = progressRepository;
         this.attemptRepository = attemptRepository;
@@ -38,6 +42,7 @@ public class GamificationService {
         this.materialRepository = materialRepository;
         this.attendanceRepository = attendanceRepository;
         this.codeLabRunRepository = codeLabRunRepository;
+        this.focusRepo = focusRepo;
     }
 
     public StudentGamificationProfile getStudentProfile(User student) {
@@ -48,6 +53,8 @@ public class GamificationService {
         long liveClassesAttended = attendanceRepository.countByStudentId(student.getId());
         long codeRuns = codeLabRunRepository.findTop10ByUserIdOrderByExecutedAtDesc(student.getId()).stream()
                 .filter(r -> r.isSuccess()).count();
+        List<FocusSessionLog> focusLogs = focusRepo.findByUserId(student.getId());
+        int totalFocusMinutes = focusLogs.stream().mapToInt(FocusSessionLog::getFocusMinutes).sum();
 
         double avgQuiz = attempts.stream().mapToInt(QuizAttempt::getPercentage).average().orElse(0.0);
         long xp = (materialsCompleted * 25)
@@ -55,7 +62,8 @@ public class GamificationService {
                 + (submissions * 50)
                 + (doubtsAsked * 15)
                 + (liveClassesAttended * 30)
-                + (codeRuns * 10);
+                + (codeRuns * 10)
+                + (focusLogs.size() * 15L);
 
         int level = (int) (xp / 100) + 1;
         List<String> badges = new ArrayList<>();
@@ -65,10 +73,11 @@ public class GamificationService {
         if (submissions >= 1) badges.add("On-Time Submitter");
         if (liveClassesAttended >= 1) badges.add("Live Attendee");
         if (codeRuns >= 1) badges.add("Java Coder");
+        if (totalFocusMinutes >= 25) badges.add("Deep Focus Scholar");
 
         return new StudentGamificationProfile(
                 student, xp, level, Math.round(avgQuiz),
-                materialsCompleted, attempts.size(), submissions, liveClassesAttended, badges
+                materialsCompleted, attempts.size(), submissions, liveClassesAttended, totalFocusMinutes, badges
         );
     }
 
@@ -119,7 +128,7 @@ public class GamificationService {
     public record StudentGamificationProfile(
             User student, long xp, int level, long avgQuizScore,
             long materialsCompleted, int quizzesTaken, long assignmentsSubmitted,
-            long liveClassesAttended, List<String> badges) {}
+            long liveClassesAttended, int totalFocusMinutes, List<String> badges) {}
 
     public record AtRiskAlert(User student, long xp, String reason) {}
 }

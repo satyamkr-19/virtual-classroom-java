@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Focus & Study Planner')}"></head>
+<body>
+<div class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('future_planner')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Focus Mode & Syllabus Planner')}"></header>
+        <main class="vc-content">
+            <a th:href="@{/future}" class="btn btn-outline-secondary btn-sm mb-3">
+                <i class="bi bi-arrow-left me-1"></i>Back to 2027 Hub
+            </a>
+
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="row g-4">
+                <!-- Left Column: Interactive Pomodoro Focus Timer & History -->
+                <div class="col-lg-5">
+                    <div class="vc-card p-4 mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-stopwatch me-2 text-primary"></i>Pomodoro Focus Timer</h6>
+                            <span class="badge bg-primary" th:text="${totalFocusMinutes + ' min total'}">0 min total</span>
+                        </div>
+
+                        <div class="text-center py-3 border rounded-3 bg-light mb-3">
+                            <div id="pomodoroModeLabel" class="small text-muted text-uppercase fw-semibold mb-1">Deep Focus Block</div>
+                            <div id="pomodoroDisplay" class="display-3 fw-bold font-monospace mb-2">25:00</div>
+                            <div class="d-flex justify-content-center gap-2 mb-3">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setPomodoroPreset(25, 'Deep Focus Block')">25m Focus</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setPomodoroPreset(15, 'Quick Sprint')">15m Sprint</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setPomodoroPreset(5, 'Short Break')">5m Break</button>
+                            </div>
+                            <div class="d-flex justify-content-center gap-2">
+                                <button id="pomoStartBtn" type="button" class="btn btn-primary btn-sm" onclick="togglePomodoro()">
+                                    <i class="bi bi-play-fill me-1"></i>Start
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetPomodoro()">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                                </button>
+                            </div>
+                        </div>
+
+                        <form th:action="@{/future/planner/focus/log}" method="post" class="d-flex flex-column gap-2">
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <label class="form-label small fw-medium mb-1">Minutes</label>
+                                    <input id="pomoMinutesInput" type="number" name="focusMinutes" value="25" min="1" max="180"
+                                           class="form-control form-control-sm" required>
+                                </div>
+                                <div class="col-8">
+                                    <label class="form-label small fw-medium mb-1">Subject (Optional)</label>
+                                    <select name="subjectId" class="form-select form-select-sm">
+                                        <option value="">General Study</option>
+                                        <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.code + ' - ' + s.name}"></option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label small fw-medium mb-1">Session Focus Note</label>
+                                <input id="pomoLabelInput" type="text" name="label" class="form-control form-control-sm"
+                                       placeholder="e.g., Completed CS301 Graph Traversal practice">
+                            </div>
+                            <button type="submit" class="btn btn-success btn-sm mt-1">
+                                <i class="bi bi-check2-circle me-1"></i>Log Focus Session (+15 XP)
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="vc-card p-4">
+                        <h6 class="fw-bold mb-3"><i class="bi bi-clock-history me-2 text-info"></i>Recent Focus Logs</h6>
+                        <div th:if="${#lists.isEmpty(focusSessions)}" class="small text-muted">
+                            No focus sessions logged yet. Finish a Pomodoro block or click Log Focus Session.
+                        </div>
+                        <div th:each="fs : ${focusSessions}" class="border-bottom pb-2 mb-2 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small fw-semibold" th:text="${fs.label}">Session</div>
+                                <div class="small text-muted">
+                                    <span th:if="${fs.subject != null}" class="badge bg-light text-dark border me-1" th:text="${fs.subject.code}">CS301</span>
+                                    <span th:text="${#temporals.format(fs.completedAt, 'dd MMM HH:mm')}"></span>
+                                </div>
+                            </div>
+                            <span class="badge bg-success" th:text="${fs.focusMinutes + 'm'}">25m</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Syllabus Checklist & Upcoming Deadlines -->
+                <div class="col-lg-7">
+                    <div class="vc-card p-4 mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-list-check me-2 text-success"></i>Syllabus &amp; Study Checklist</h6>
+                            <span class="small fw-semibold" th:text="${completedCount + ' / ' + totalCount + ' completed (' + completionPct + '%)'}">0/0</span>
+                        </div>
+                        <div class="progress mb-3" style="height: 8px;">
+                            <div class="progress-bar bg-success" role="progressbar"
+                                 th:style="${'width: ' + completionPct + '%'}"></div>
+                        </div>
+
+                        <form th:action="@{/future/planner/tasks/add}" method="post" class="row g-2 mb-4 align-items-end">
+                            <div class="col-md-5">
+                                <label class="form-label small fw-medium mb-1">Syllabus Topic / Task</label>
+                                <input type="text" name="title" class="form-control form-control-sm"
+                                       placeholder="e.g., Revise B+ Tree deletion" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small fw-medium mb-1">Subject</label>
+                                <select name="subjectId" class="form-select form-select-sm">
+                                    <option value="">General</option>
+                                    <option th:each="s : ${subjects}" th:value="${s.id}" th:text="${s.code}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-medium mb-1">Target</label>
+                                <input type="date" name="targetDate" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary btn-sm w-100">Add</button>
+                            </div>
+                        </form>
+
+                        <div th:each="t : ${tasks}" class="border rounded-3 p-2 px-3 mb-2 d-flex justify-content-between align-items-center gap-2">
+                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                <form th:action="@{'/future/planner/tasks/' + ${t.id} + '/toggle'}" method="post">
+                                    <button type="submit" class="btn btn-sm"
+                                            th:classappend="${t.completed ? 'btn-success' : 'btn-outline-secondary'}"
+                                            th:title="${t.completed ? 'Mark Incomplete' : 'Mark Complete'}">
+                                        <i class="bi" th:classappend="${t.completed ? 'bi-check-lg' : 'bi-circle'}"></i>
+                                    </button>
+                                </form>
+                                <div class="min-w-0">
+                                    <div class="small fw-semibold"
+                                         th:classappend="${t.completed ? 'text-decoration-line-through text-muted' : ''}"
+                                         th:text="${t.title}">Task Title</div>
+                                    <div class="small text-muted">
+                                        <span th:if="${t.subject != null}" class="badge bg-light text-dark border me-1" th:text="${t.subject.code}">CS301</span>
+                                        <span th:if="${t.targetDate != null}" th:text="${'Target: ' + t.targetDate}"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <form th:action="@{'/future/planner/tasks/' + ${t.id} + '/delete'}" method="post">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Task">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="vc-card p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-calendar-check me-2 text-warning"></i>Synced Assignment Deadlines</h6>
+                            <a th:href="@{/assignments}" class="small text-decoration-none">Open Assignments</a>
+                        </div>
+                        <div th:if="${#lists.isEmpty(upcomingAssignments)}" class="small text-muted">No active deadlines.</div>
+                        <div th:each="a : ${upcomingAssignments}" class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                            <div>
+                                <span class="badge bg-primary me-1" th:text="${a.subject.code}">CS301</span>
+                                <a th:href="@{'/assignments/' + ${a.id}}" class="small fw-semibold text-decoration-none text-dark" th:text="${a.title}">Assignment</a>
+                            </div>
+                            <span class="badge bg-warning text-dark" th:text="${a.dueDate != null ? 'Due: ' + a.dueDate : 'Open'}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    let pomoTotalSeconds = 25 * 60;
+    let pomoRemaining = pomoTotalSeconds;
+    let pomoInterval = null;
+
+    function renderPomodoro() {
+        const mins = Math.floor(pomoRemaining / 60);
+        const secs = pomoRemaining % 60;
+        const display = document.getElementById('pomodoroDisplay');
+        if (display) {
+            display.textContent = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        }
+    }
+
+    function setPomodoroPreset(minutes, label) {
+        if (pomoInterval) {
+            clearInterval(pomoInterval);
+            pomoInterval = null;
+            updateStartBtn(false);
+        }
+        pomoTotalSeconds = minutes * 60;
+        pomoRemaining = pomoTotalSeconds;
+        const modeEl = document.getElementById('pomodoroModeLabel');
+        const minInput = document.getElementById('pomoMinutesInput');
+        if (modeEl) modeEl.textContent = label;
+        if (minInput && minutes >= 10) minInput.value = minutes;
+        renderPomodoro();
+    }
+
+    function updateStartBtn(running) {
+        const btn = document.getElementById('pomoStartBtn');
+        if (!btn) return;
+        const label = btn.querySelector('.vc-origin-label') || btn;
+        label.innerHTML = running
+            ? '<i class="bi bi-pause-fill me-1"></i>Pause'
+            : '<i class="bi bi-play-fill me-1"></i>Start';
+    }
+
+    function togglePomodoro() {
+        if (pomoInterval) {
+            clearInterval(pomoInterval);
+            pomoInterval = null;
+            updateStartBtn(false);
+            return;
+        }
+        updateStartBtn(true);
+        pomoInterval = setInterval(() => {
+            if (pomoRemaining > 0) {
+                pomoRemaining--;
+                renderPomodoro();
+            } else {
+                clearInterval(pomoInterval);
+                pomoInterval = null;
+                updateStartBtn(false);
+                const modeEl = document.getElementById('pomodoroModeLabel');
+                if (modeEl) modeEl.textContent = 'Session Complete! Click Log Focus Session below (+15 XP)';
+            }
+        }, 1000);
+    }
+
+    function resetPomodoro() {
+        if (pomoInterval) {
+            clearInterval(pomoInterval);
+            pomoInterval = null;
+            updateStartBtn(false);
+        }
+        pomoRemaining = pomoTotalSeconds;
+        renderPomodoro();
+    }
+
+    renderPomodoro();
+</script>
+</body>
+</html>

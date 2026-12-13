@@ -161,6 +161,20 @@ public class AssessmentService {
                                        int maxMarks,
                                        User creator,
                                        MultipartFile attachment) {
+        return createAssignment(title, description, subjectId, dueDate, maxMarks, creator, attachment, false, null, null);
+    }
+
+    @Transactional
+    public Assignment createAssignment(String title,
+                                       String description,
+                                       Long subjectId,
+                                       LocalDate dueDate,
+                                       int maxMarks,
+                                       User creator,
+                                       MultipartFile attachment,
+                                       boolean codingAssignment,
+                                       String starterCode,
+                                       String expectedOutput) {
         Subject subject = subjectRepository.findById(subjectId)
                 .orElseThrow(() -> new IllegalArgumentException("Subject not found: " + subjectId));
         Assignment assignment = new Assignment();
@@ -170,6 +184,11 @@ public class AssessmentService {
         assignment.setDueDate(dueDate);
         assignment.setMaxMarks(Math.max(1, maxMarks));
         assignment.setCreatedBy(creator);
+        assignment.setCodingAssignment(codingAssignment);
+        if (codingAssignment) {
+            assignment.setStarterCode(starterCode != null ? starterCode : "");
+            assignment.setExpectedOutput(expectedOutput != null ? expectedOutput.trim() : "");
+        }
 
         if (attachment != null && !attachment.isEmpty()) {
             FileStorageService.StoredFile stored = fileStorageService.store(attachment, "assignments");
@@ -211,6 +230,44 @@ public class AssessmentService {
             submission.setStoredPath(stored.relativePath());
         }
         return submissionRepository.save(submission);
+    }
+
+    @Transactional
+    public AssignmentSubmission submitAndAutoGradeCodingAssignment(Long assignmentId,
+                                                                     User student,
+                                                                     String sourceCode,
+                                                                     com.virtualclassroom.future.service.CodeLabService codeLabService) {
+        Assignment assignment = getAssignmentById(assignmentId);
+        if (!assignment.isCodingAssignment()) {
+            throw new IllegalArgumentException("This assignment does not have Java auto-grading enabled.");
+        }
+
+        AssignmentSubmission submission = submissionRepository
+                .findByAssignmentIdAndStudentId(assignmentId, student.getId())
+                .orElseGet(AssignmentSubmission::new);
+
+        submission.setAssignment(assignment);
+        submission.setStudent(student);
+        String cleanCode = sourceCode != null ? sourceCode : "";
+        submission.setSubmissionText(cleanCode.length() > 2000 ? cleanCode.substring(0, 2000) : cleanCode);
+        submission.setSubmittedAt(LocalDateTime.now());
+
+        var result = codeLabService.compileAndTestJava(cleanCode, assignment.getExpectedOutput(), assignment.getMaxMarks());
+        submission.setMarksObtained(result.awardedMarks());
+        String report = result.report();
+        submission.setFeedback(report.length() > 495 ? report.substring(0, 492) + "..." : report);
+        submission.setGradedAt(LocalDateTime.now());
+        AssignmentSubmission saved = submissionRepository.save(submission);
+
+        notificationService.notifyUser(
+                student,
+                "Coding Assignment Auto-Graded: " + assignment.getTitle(),
+                "Passed " + result.passedCount() + "/" + result.totalCount()
+                        + " cases (" + result.awardedMarks() + "/" + assignment.getMaxMarks() + " marks)",
+                "/assignments/" + assignment.getId(),
+                NotificationType.ASSIGNMENT
+        );
+        return saved;
     }
 
     @Transactional

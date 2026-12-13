@@ -3,6 +3,8 @@ package com.virtualclassroom;
 import com.virtualclassroom.future.repository.LiveSessionRepository;
 import com.virtualclassroom.future.service.AiStudyService;
 import com.virtualclassroom.future.service.CodeLabService;
+import com.virtualclassroom.future.service.GamificationService;
+import com.virtualclassroom.future.service.StudyPlannerService;
 import com.virtualclassroom.repository.QuizRepository;
 import com.virtualclassroom.service.ClassroomService;
 import com.virtualclassroom.service.UserService;
@@ -50,6 +52,12 @@ class FutureFeaturesIntegrationTest {
 
     @Autowired
     private LiveSessionRepository liveSessionRepository;
+
+    @Autowired
+    private GamificationService gamificationService;
+
+    @Autowired
+    private StudyPlannerService studyPlannerService;
 
     @Test
     void pwaAndPublicHealthWorkWithoutAuth() throws Exception {
@@ -226,5 +234,60 @@ class FutureFeaturesIntegrationTest {
                         .param("provider", "AUTO"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/future/ai"));
+    }
+
+    @Test
+    @WithMockUser(username = "rahul_k", roles = {"STUDENT"})
+    void studentCanDownloadPdfCertificateAndUseFocusPlanner() throws Exception {
+        byte[] pdfBytes = mockMvc.perform(get("/future/certificate.pdf"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andReturn()
+                .getResponse()
+                .getContentAsByteArray();
+
+        String pdfText = new String(pdfBytes, java.nio.charset.StandardCharsets.US_ASCII);
+        assertThat(pdfText).startsWith("%PDF-1.4");
+        assertThat(pdfText).contains("Rahul Kulkarni");
+
+        var rahul = userService.getByUsername("rahul_k");
+        mockMvc.perform(get("/future/transcript/" + rahul.getId() + ".pdf"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/future/planner"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Pomodoro Focus Timer")));
+
+        mockMvc.perform(post("/future/planner/tasks/add")
+                        .with(csrf())
+                        .param("title", "Solve 5 AVL rotation exercises"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/future/planner"));
+
+        var tasks = studyPlannerService.getOrSeedTasksForUser(rahul);
+        var addedTask = tasks.stream()
+                .filter(t -> t.getTitle().contains("AVL rotation"))
+                .findFirst()
+                .orElseThrow();
+
+        mockMvc.perform(post("/future/planner/tasks/" + addedTask.getId() + "/toggle")
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/future/planner"));
+
+        assertThat(studyPlannerService.getOrSeedTasksForUser(rahul).stream()
+                .filter(t -> t.getId().equals(addedTask.getId()))
+                .findFirst().orElseThrow().isCompleted()).isTrue();
+
+        mockMvc.perform(post("/future/planner/focus/log")
+                        .with(csrf())
+                        .param("focusMinutes", "25")
+                        .param("label", "Deep DSA Review"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/future/planner"));
+
+        var profile = gamificationService.getStudentProfile(rahul);
+        assertThat(profile.totalFocusMinutes()).isGreaterThanOrEqualTo(25);
+        assertThat(profile.badges()).contains("Deep Focus Scholar");
     }
 }

@@ -66,6 +66,8 @@
                         <p class="small text-muted">Countdown-timed shuffled exams with tab-switch detection, student XP/badges leaderboard, weak-topic recommendations, and at-risk student alerts.</p>
                         <div class="d-flex flex-wrap gap-2 align-items-center">
                             <a th:href="@{/future/gamification}" class="btn btn-success btn-sm">Leaderboard &amp; Insights</a>
+                            <a th:href="@{/future/planner}" class="btn btn-outline-primary btn-sm">Focus &amp; Study Planner</a>
+                            <a th:href="@{/future/certificate.pdf}" class="btn btn-outline-secondary btn-sm">PDF Certificate</a>
                             <a th:if="${!#lists.isEmpty(quizzes)}"
                                th:href="@{'/future/exam/' + ${quizzes[0].id}}"
                                class="btn btn-outline-success btn-sm">Launch Timed Exam</a>

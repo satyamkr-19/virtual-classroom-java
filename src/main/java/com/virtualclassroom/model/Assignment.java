@@ -40,6 +40,14 @@ public class Assignment {
     @Column(length = 500)
     private String attachmentPath;
 
+    private Boolean codingAssignment = Boolean.FALSE;
+
+    @Column(length = 4000)
+    private String starterCode;
+
+    @Column(length = 2000)
+    private String expectedOutput;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -71,6 +79,15 @@ public class Assignment {
 
     public String getAttachmentPath() { return attachmentPath; }
     public void setAttachmentPath(String attachmentPath) { this.attachmentPath = attachmentPath; }
+
+    public boolean isCodingAssignment() { return Boolean.TRUE.equals(codingAssignment); }
+    public void setCodingAssignment(Boolean codingAssignment) { this.codingAssignment = Boolean.TRUE.equals(codingAssignment); }
+
+    public String getStarterCode() { return starterCode; }
+    public void setStarterCode(String starterCode) { this.starterCode = starterCode; }
+
+    public String getExpectedOutput() { return expectedOutput; }
+    public void setExpectedOutput(String expectedOutput) { this.expectedOutput = expectedOutput; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

@@ -223,6 +223,30 @@ public class DataSeeder implements CommandLineRunner {
         assignment.setMaxMarks(25);
         assignmentRepository.save(assignment);
 
+        Assignment codingLab = new Assignment();
+        codingLab.setTitle("Java Lab 1: Factorial Auto-Grader");
+        codingLab.setDescription("Read an integer n from standard input using Scanner and print n! (factorial of n). Test cases run automatically via Java 21 Code Lab.");
+        codingLab.setSubject(dsa);
+        codingLab.setCreatedBy(facSharma);
+        codingLab.setDueDate(LocalDate.now().plusDays(14));
+        codingLab.setMaxMarks(30);
+        codingLab.setCodingAssignment(true);
+        codingLab.setStarterCode("""
+                import java.util.Scanner;
+
+                public class Main {
+                    public static void main(String[] args) {
+                        Scanner sc = new Scanner(System.in);
+                        int n = sc.hasNextInt() ? sc.nextInt() : 0;
+                        long fact = 1;
+                        for (int i = 2; i <= n; i++) fact *= i;
+                        System.out.println(fact);
+                    }
+                }
+                """);
+        codingLab.setExpectedOutput("5 => 120\n0 => 1\n4 => 24");
+        assignmentRepository.save(codingLab);
+
         Announcement ann1 = new Announcement();
         ann1.setTitle("Welcome to the Modernized Virtual Classroom!");
         ann1.setContent("All study materials, live subject chat rooms, quizzes, and assignments are now live. Check your branch subjects and complete Lecture 1.");

@@ -9,6 +9,8 @@ import com.virtualclassroom.future.service.ChatbotService;
 import com.virtualclassroom.future.service.CodeLabService;
 import com.virtualclassroom.future.service.DeadlineReminderScheduler;
 import com.virtualclassroom.future.service.GamificationService;
+import com.virtualclassroom.future.service.PdfCertificateService;
+import com.virtualclassroom.future.service.StudyPlannerService;
 import com.virtualclassroom.model.Quiz;
 import com.virtualclassroom.model.QuizQuestion;
 import com.virtualclassroom.model.User;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -47,6 +50,8 @@ public class FutureHubController {
     private final DeadlineReminderScheduler schedulerService;
     private final LiveSessionRepository liveSessionRepository;
     private final AttendanceRecordRepository attendanceRepository;
+    private final PdfCertificateService pdfCertificateService;
+    private final StudyPlannerService studyPlannerService;
 
     public FutureHubController(ClassroomService classroomService,
                                AssessmentService assessmentService,
@@ -57,7 +62,9 @@ public class FutureHubController {
                                GamificationService gamificationService,
                                DeadlineReminderScheduler schedulerService,
                                LiveSessionRepository liveSessionRepository,
-                               AttendanceRecordRepository attendanceRepository) {
+                               AttendanceRecordRepository attendanceRepository,
+                               PdfCertificateService pdfCertificateService,
+                               StudyPlannerService studyPlannerService) {
         this.classroomService = classroomService;
         this.assessmentService = assessmentService;
         this.userService = userService;
@@ -68,6 +75,8 @@ public class FutureHubController {
         this.schedulerService = schedulerService;
         this.liveSessionRepository = liveSessionRepository;
         this.attendanceRepository = attendanceRepository;
+        this.pdfCertificateService = pdfCertificateService;
+        this.studyPlannerService = studyPlannerService;
     }
 
     @GetMapping
@@ -274,5 +283,94 @@ public class FutureHubController {
                 .contentType(MediaType.parseMediaType("text/calendar; charset=utf-8"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"virtual-classroom-schedule.ics\"")
                 .body(icsBytes);
+    }
+
+    // --- 6. Downloadable PDF Certificate & Transcript ---
+    @GetMapping("/certificate.pdf")
+    public ResponseEntity<byte[]> downloadOwnCertificate(Authentication authentication) {
+        User user = userService.getByUsername(authentication.getName());
+        byte[] pdfBytes = pdfCertificateService.generateCertificateAndTranscriptPdf(user);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"virtual-classroom-certificate.pdf\"")
+                .body(pdfBytes);
+    }
+
+    @GetMapping("/transcript/{studentId}.pdf")
+    @PreAuthorize("hasAnyRole('FACULTY', 'ADMIN')")
+    public ResponseEntity<byte[]> downloadStudentTranscript(@PathVariable Long studentId) {
+        User student = userService.getById(studentId);
+        byte[] pdfBytes = pdfCertificateService.generateCertificateAndTranscriptPdf(student);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"transcript-" + student.getUsername() + ".pdf\"")
+                .body(pdfBytes);
+    }
+
+    // --- 7. Student Focus Mode (Pomodoro) & Syllabus Planner ---
+    @GetMapping("/planner")
+    public String studyPlanner(Authentication authentication, Model model) {
+        User user = userService.getByUsername(authentication.getName());
+        var tasks = studyPlannerService.getOrSeedTasksForUser(user);
+        long completedCount = tasks.stream().filter(t -> t.isCompleted()).count();
+        int completionPct = tasks.isEmpty() ? 0 : (int) Math.round((completedCount * 100.0) / tasks.size());
+
+        model.addAttribute("tasks", tasks);
+        model.addAttribute("completedCount", completedCount);
+        model.addAttribute("totalCount", tasks.size());
+        model.addAttribute("completionPct", completionPct);
+        model.addAttribute("focusSessions", studyPlannerService.getRecentFocusSessions(user.getId()));
+        model.addAttribute("totalFocusMinutes", studyPlannerService.getTotalFocusMinutes(user.getId()));
+        model.addAttribute("subjects", classroomService.getAllSubjects());
+        model.addAttribute("upcomingAssignments", assessmentService.getAllAssignments().stream().limit(4).toList());
+        return "future/planner";
+    }
+
+    @PostMapping("/planner/tasks/add")
+    public String addStudyTask(@RequestParam String title,
+                               @RequestParam(required = false) Long subjectId,
+                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate targetDate,
+                               Authentication authentication,
+                               RedirectAttributes redirectAttributes) {
+        User user = userService.getByUsername(authentication.getName());
+        try {
+            studyPlannerService.addTask(user, subjectId, title, targetDate);
+            redirectAttributes.addFlashAttribute("successMsg", "Study task added to checklist.");
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("errorMsg", ex.getMessage());
+        }
+        return "redirect:/future/planner";
+    }
+
+    @PostMapping("/planner/tasks/{id}/toggle")
+    public String toggleStudyTask(@PathVariable Long id,
+                                  Authentication authentication,
+                                  RedirectAttributes redirectAttributes) {
+        User user = userService.getByUsername(authentication.getName());
+        studyPlannerService.toggleTask(user, id);
+        return "redirect:/future/planner";
+    }
+
+    @PostMapping("/planner/tasks/{id}/delete")
+    public String deleteStudyTask(@PathVariable Long id,
+                                  Authentication authentication,
+                                  RedirectAttributes redirectAttributes) {
+        User user = userService.getByUsername(authentication.getName());
+        studyPlannerService.deleteTask(user, id);
+        redirectAttributes.addFlashAttribute("successMsg", "Study task removed.");
+        return "redirect:/future/planner";
+    }
+
+    @PostMapping("/planner/focus/log")
+    public String logFocusSession(@RequestParam(defaultValue = "25") int focusMinutes,
+                                  @RequestParam(required = false) Long subjectId,
+                                  @RequestParam(required = false) String label,
+                                  Authentication authentication,
+                                  RedirectAttributes redirectAttributes) {
+        User user = userService.getByUsername(authentication.getName());
+        var log = studyPlannerService.logFocusSession(user, subjectId, focusMinutes, label);
+        redirectAttributes.addFlashAttribute("successMsg",
+                "Logged " + log.getFocusMinutes() + " min focus session (+15 XP earned)!");
+        return "redirect:/future/planner";
     }
 }

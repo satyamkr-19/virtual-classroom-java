@@ -2,6 +2,7 @@ target/
 data/
 uploads/
 launch-reports/
+backups/
 .env
 .env.*
 !.env.example

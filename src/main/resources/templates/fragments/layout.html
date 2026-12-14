@@ -21,6 +21,16 @@
           media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css}"></noscript>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <th:block th:with="gaId=${@environment.getProperty('app.analytics.ga-id')}"
+              th:if="${gaId != null && !#strings.isEmpty(gaId)}">
+        <script async th:src="'https://www.googletagmanager.com/gtag/js?id=' + ${gaId}"></script>
+        <script th:inline="javascript">
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', /*[[${gaId}]]*/ '');
+        </script>
+    </th:block>
 </head>
 
 <body>
@@ -183,11 +193,17 @@
             <a class="vc-nav-item" th:href="@{/doubts}">
                 <span class="vc-nav-item-left"><i class="bi bi-shield-exclamation"></i><span class="vc-nav-title">Moderate Doubts &amp; Ans</span></span>
             </a>
+            <a class="vc-nav-item" th:classappend="${active == 'messages'} ? 'active'" th:href="@{/admin/messages}">
+                <span class="vc-nav-item-left"><i class="bi bi-envelope-paper"></i><span class="vc-nav-title">Contact Inquiries</span></span>
+            </a>
         </div>
     </nav>
 
     <!-- Bottom Pinned Items -->
     <div class="vc-sidebar-bottom">
+        <a class="vc-nav-item" th:classappend="${active == 'contact'} ? 'active'" th:href="@{/contact}">
+            <span class="vc-nav-item-left"><i class="bi bi-life-preserver"></i><span class="vc-nav-title">Contact &amp; Support</span></span>
+        </a>
         <a class="vc-nav-item" th:classappend="${active == 'profile'} ? 'active'" th:href="@{/profile}">
             <span class="vc-nav-item-left">
                 <i class="bi bi-gear"></i>
@@ -340,6 +356,7 @@
     <script defer th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
     <script defer th:src="@{/js/fractal-bg.js}"></script>
     <script defer th:src="@{/js/origin-button.js}"></script>
+    <script defer th:src="@{/js/motion-reveal.js}"></script>
     <script defer th:src="@{/js/sidebar-nav.js}"></script>
     <script defer th:if="${currentUser != null}" th:src="@{/js/chatbot.js}"></script>
     <script>

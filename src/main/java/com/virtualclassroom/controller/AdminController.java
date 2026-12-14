@@ -4,8 +4,12 @@ import com.virtualclassroom.model.enums.AcademicYear;
 import com.virtualclassroom.model.enums.Branch;
 import com.virtualclassroom.model.enums.Role;
 import com.virtualclassroom.service.AnalyticsService;
+import com.virtualclassroom.service.BackupService;
 import com.virtualclassroom.service.ClassroomService;
 import com.virtualclassroom.service.UserService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -21,13 +25,16 @@ public class AdminController {
     private final UserService userService;
     private final ClassroomService classroomService;
     private final AnalyticsService analyticsService;
+    private final BackupService backupService;
 
     public AdminController(UserService userService,
                            ClassroomService classroomService,
-                           AnalyticsService analyticsService) {
+                           AnalyticsService analyticsService,
+                           BackupService backupService) {
         this.userService = userService;
         this.classroomService = classroomService;
         this.analyticsService = analyticsService;
+        this.backupService = backupService;
     }
 
     @GetMapping("/approvals")
@@ -131,5 +138,18 @@ public class AdminController {
     public String analytics(Model model) {
         model.addAttribute("summary", analyticsService.getPlatformSummary());
         return "admin/analytics";
+    }
+
+    /**
+     * Streams a live ZIP backup of the embedded H2 database to the Administrator.
+     */
+    @GetMapping("/backup/download")
+    public ResponseEntity<byte[]> downloadDatabaseBackup() throws Exception {
+        byte[] snapshot = backupService.createDatabaseSnapshotBytes();
+        String filename = "virtual-classroom-backup-" + java.time.LocalDate.now() + ".zip";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(snapshot);
     }
 }

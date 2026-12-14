@@ -39,6 +39,8 @@ public class SecurityConfig {
         var cacheExempt = new OrRequestMatcher(
                 new AntPathRequestMatcher("/"),
                 new AntPathRequestMatcher("/login"),
+                new AntPathRequestMatcher("/contact"),
+                new AntPathRequestMatcher("/sitemap.xml"),
                 new AntPathRequestMatcher("/css/**"),
                 new AntPathRequestMatcher("/js/**"),
                 new AntPathRequestMatcher("/images/**"),
@@ -50,7 +52,7 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
-                    "/", "/login", "/register", "/register/**",
+                    "/", "/login", "/register", "/register/**", "/contact", "/sitemap.xml",
                     "/css/**", "/js/**", "/images/**", "/webjars/**",
                     "/robots.txt", "/future-pwa/**", "/h2-console/**", "/error"
                 ).permitAll()

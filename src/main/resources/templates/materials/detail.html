@@ -45,7 +45,9 @@
                 <!-- Built-in HTML5 Video Player -->
                 <div th:if="${material.localFile && material.contentType != null && material.contentType.startsWith('video/')}"
                      class="border rounded overflow-hidden bg-black">
-                    <video controls class="w-100" style="max-height: 520px;">
+                    <video controls preload="metadata" playsinline
+                           poster="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1280 720'%3E%3Crect width='1280' height='720' fill='%230f172a'/%3E%3Ccircle cx='640' cy='360' r='56' fill='%234f46e5' fill-opacity='0.9'/%3E%3Cpolygon points='622,332 622,388 672,360' fill='%23ffffff'/%3E%3C/svg%3E"
+                           class="w-100" style="max-height: 520px;">
                         <source th:src="@{'/materials/' + ${material.id} + '/file'}" th:type="${material.contentType}">
                     </video>
                 </div>

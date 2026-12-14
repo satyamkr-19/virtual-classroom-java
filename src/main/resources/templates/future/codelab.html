@@ -79,7 +79,7 @@
     }
 
     editor.addEventListener('input', syncLineNumbers);
-    editor.addEventListener('scroll', () => { gutter.scrollTop = editor.scrollTop; });
+    editor.addEventListener('scroll', () => { gutter.scrollTop = editor.scrollTop; }, { passive: true });
     editor.addEventListener('keydown', (e) => {
         if (e.key === 'Tab') {
             e.preventDefault();

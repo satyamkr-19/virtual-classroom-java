@@ -73,7 +73,7 @@ Make sure the following are installed on your machine:
 
 ### Step 1: Clone the Repository
 ```bash
-git clone https://github.com/Satyam1193737374hrhdhd/virtual-classroom-java.git
+git clone https://github.com/satyamkr-19/virtual-classroom-java.git
 cd virtual-classroom-java
 ```
 

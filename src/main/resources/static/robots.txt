@@ -2,7 +2,11 @@ User-agent: *
 Allow: /
 Allow: /login
 Allow: /register
+Allow: /contact
+Allow: /sitemap.xml
 Disallow: /admin/
 Disallow: /faculty/
 Disallow: /api/
 Disallow: /ws/
+
+Sitemap: https://virtual-classroom-java.onrender.com/sitemap.xml

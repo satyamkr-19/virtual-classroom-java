@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Contact & Support')}"></head>
+<body>
+<div th:if="${currentUser != null}" class="vc-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar('contact')}"></aside>
+    <div class="vc-main">
+        <header th:replace="~{fragments/layout :: topbar('Contact & Helpdesk')}"></header>
+        <main class="vc-content">
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <div class="vc-card p-4">
+                        <h1 class="h4 fw-bold mb-1">Contact &amp; Support</h1>
+                        <p class="text-muted small mb-4">Send a question, technical report, or account request directly to the Admin team.</p>
+
+                        <div th:if="${successMsg}" class="alert alert-success small" th:text="${successMsg}"></div>
+                        <div th:if="${errorMsg}" class="alert alert-danger small" th:text="${errorMsg}"></div>
+
+                        <form th:action="@{/contact}" method="post" data-loading-text="Sending...">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="contactNameAuth" class="form-label fw-medium">Full Name</label>
+                                    <input id="contactNameAuth" type="text" name="name" class="form-control"
+                                           th:value="${currentUser.fullName}" required maxlength="120">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="contactEmailAuth" class="form-label fw-medium">Email Address</label>
+                                    <input id="contactEmailAuth" type="email" name="email" class="form-control"
+                                           th:value="${currentUser.email}" placeholder="you@domain.com" required maxlength="160">
+                                </div>
+                                <div class="col-md-5">
+                                    <label for="contactCategoryAuth" class="form-label fw-medium">Category</label>
+                                    <select id="contactCategoryAuth" name="category" class="form-select">
+                                        <option value="GENERAL">General Question</option>
+                                        <option value="TECHNICAL">Technical / Bug Report</option>
+                                        <option value="ACCOUNT">Account / Password Help</option>
+                                        <option value="ADMISSIONS">Branch / Enrollment</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-7">
+                                    <label for="contactSubjectAuth" class="form-label fw-medium">Subject</label>
+                                    <input id="contactSubjectAuth" type="text" name="subject" class="form-control"
+                                           placeholder="Brief summary of your request" required maxlength="180">
+                                </div>
+                                <div class="col-12">
+                                    <label for="contactMessageAuth" class="form-label fw-medium">Message</label>
+                                    <textarea id="contactMessageAuth" name="message" rows="5" class="form-control"
+                                              placeholder="Describe how we can help..." required maxlength="3000"></textarea>
+                                </div>
+                                <div class="col-12 d-flex justify-content-end gap-2">
+                                    <a th:href="@{/dashboard}" class="btn btn-outline-secondary">Back to Dashboard</a>
+                                    <button type="submit" class="btn btn-primary px-4">
+                                        <i class="bi bi-send me-1" aria-hidden="true"></i>Send Message
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:if="${currentUser == null}">
+    <nav class="navbar navbar-expand-lg border-bottom bg-body-tertiary sticky-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2" th:href="@{/}">
+                <span class="vc-brand-icon"><i class="bi bi-mortarboard-fill" aria-hidden="true"></i></span>
+                <span>Virtual Classroom</span>
+            </a>
+            <div class="d-flex align-items-center gap-2">
+                <button id="themeToggleBtn" type="button" class="btn btn-outline-secondary btn-sm" onclick="toggleTheme()" title="Toggle Theme">
+                    <i id="themeIcon" class="bi bi-moon-stars"></i>
+                </button>
+                <a th:href="@{/login}" class="btn btn-outline-primary btn-sm px-3">Sign In</a>
+                <a th:href="@{/register}" class="btn btn-primary btn-sm px-3">Register</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="vc-card p-4 p-md-5">
+                    <h1 class="h3 fw-bold mb-1">Contact Virtual Classroom Support</h1>
+                    <p class="text-muted small mb-4">Have a question about student/faculty onboarding, course access, or technical support? Send us a message below.</p>
+
+                    <div th:if="${successMsg}" class="alert alert-success small" th:text="${successMsg}"></div>
+                    <div th:if="${errorMsg}" class="alert alert-danger small" th:text="${errorMsg}"></div>
+
+                    <form th:action="@{/contact}" method="post" data-loading-text="Sending...">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="contactName" class="form-label fw-medium">Full Name</label>
+                                <input id="contactName" type="text" name="name" class="form-control" placeholder="Your full name" required maxlength="120">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="contactEmail" class="form-label fw-medium">Email Address</label>
+                                <input id="contactEmail" type="email" name="email" class="form-control" placeholder="you@domain.com" required maxlength="160">
+                            </div>
+                            <div class="col-md-5">
+                                <label for="contactCategory" class="form-label fw-medium">Topic</label>
+                                <select id="contactCategory" name="category" class="form-select">
+                                    <option value="GENERAL">General Question</option>
+                                    <option value="TECHNICAL">Technical / Bug Report</option>
+                                    <option value="ACCOUNT">Account / Password Help</option>
+                                    <option value="ADMISSIONS">Admissions / Branch Access</option>
+                                </select>
+                            </div>
+                            <div class="col-md-7">
+                                <label for="contactSubject" class="form-label fw-medium">Subject</label>
+                                <input id="contactSubject" type="text" name="subject" class="form-control" placeholder="How can we help?" required maxlength="180">
+                            </div>
+                            <div class="col-12">
+                                <label for="contactMessage" class="form-label fw-medium">Message</label>
+                                <textarea id="contactMessage" name="message" rows="5" class="form-control" placeholder="Write your message here..." required maxlength="3000"></textarea>
+                            </div>
+                            <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2">
+                                <a th:href="@{/}" class="btn btn-outline-secondary">Back to Home</a>
+                                <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                                    <i class="bi bi-send me-1" aria-hidden="true"></i>Send Message
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

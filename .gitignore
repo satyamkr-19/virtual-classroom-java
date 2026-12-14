@@ -1,6 +1,12 @@
 target/
 data/
 uploads/
+launch-reports/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
 *.log
 .idea/
 *.iml

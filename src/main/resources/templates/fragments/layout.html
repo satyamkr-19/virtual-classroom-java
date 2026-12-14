@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Virtual Classroom — Full-stack Java 21 Spring Boot learning platform for study materials, live doubts, MCQ quizzes, auto-graded coding labs, WebSocket chat, and AI Tutor.">
     <meta name="theme-color" content="#4f46e5">
     <meta th:if="${_csrf != null}" name="_csrf" th:content="${_csrf.token}">
     <meta th:if="${_csrf != null}" name="_csrf_header" th:content="${_csrf.headerName}">
@@ -16,7 +17,9 @@
         })();
     </script>
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
-    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css}"
+          media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css}"></noscript>
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 
@@ -334,11 +337,11 @@
         </div>
     </div>
 
-    <script th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
-    <script th:src="@{/js/fractal-bg.js}"></script>
-    <script th:src="@{/js/origin-button.js}"></script>
-    <script th:src="@{/js/sidebar-nav.js}"></script>
-    <script th:if="${currentUser != null}" th:src="@{/js/chatbot.js}"></script>
+    <script defer th:src="@{/webjars/bootstrap/5.3.3/js/bootstrap.bundle.min.js}"></script>
+    <script defer th:src="@{/js/fractal-bg.js}"></script>
+    <script defer th:src="@{/js/origin-button.js}"></script>
+    <script defer th:src="@{/js/sidebar-nav.js}"></script>
+    <script defer th:if="${currentUser != null}" th:src="@{/js/chatbot.js}"></script>
     <script>
         function applyChartTheme(theme) {
             if (typeof Chart === 'undefined') return;

@@ -21,6 +21,14 @@ body {
     color: #1c1b18;
 }
 
+/* Reserve 1em box for async-loaded Bootstrap Icons to eliminate CLS */
+i.bi {
+    display: inline-block;
+    min-width: 1em;
+    min-height: 1em;
+    line-height: 1;
+}
+
 .vc-main,
 .auth-bg > .container,
 nav.navbar,
@@ -574,8 +582,13 @@ section {
 }
 
 /* Warm Stone Light Mode Overrides (avoid stark hospital white) */
-[data-bs-theme="light"] .bg-white {
+[data-bs-theme="light"] .bg-white:not(.bg-opacity-10):not(.bg-opacity-25) {
     background-color: #f3efe6 !important;
+}
+
+.vc-landing-hero .text-white-50,
+.vc-auth-hero .text-white-50 {
+    color: rgba(255, 255, 255, 0.82) !important;
 }
 
 [data-bs-theme="light"] .bg-light {
@@ -744,7 +757,7 @@ section {
     color: #ffffff;
 }
 
-[data-bs-theme="dark"] .bg-white,
+[data-bs-theme="dark"] .bg-white:not(.bg-opacity-10):not(.bg-opacity-25),
 [data-bs-theme="dark"] .bg-light {
     background-color: #161618 !important;
     color: #f4f3ef !important;

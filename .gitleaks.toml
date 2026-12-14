@@ -1,0 +1,17 @@
+title = "Virtual Classroom Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow intentional offline sample demo logins, test fixtures, and placeholder env examples"
+paths = [
+    '''\.env\.example$''',
+    '''^src/test/''',
+    '''^launch-reports/'''
+]
+regexTarget = "match"
+regexes = [
+    '''(student123|faculty123|admin123)''',
+    '''your-(gemini|openai|openrouter)-key'''
+]

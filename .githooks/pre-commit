@@ -1,0 +1,17 @@
+#!/usr/bin/env sh
+# Gitleaks Pre-Commit Secret Scanner Hook
+# Enable locally via: git config core.hooksPath .githooks
+
+if command -v gitleaks >/dev/null 2>&1; then
+    gitleaks protect --staged --redact --verbose
+    status=$?
+    if [ "$status" -ne 0 ]; then
+        echo ""
+        echo "[BLOCKED] Gitleaks detected a potential secret in staged files."
+        echo "Move keys to environment variables or .env (ignored by .gitignore) before committing."
+        exit 1
+    fi
+else
+    echo "[WARN] gitleaks is not installed on PATH; skipping staged secret scan."
+    echo "Install from https://github.com/gitleaks/gitleaks/releases to enforce pre-commit secret checks."
+fi

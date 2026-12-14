@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Welcome')}"></head>
 <body>
 <nav class="navbar navbar-expand-lg border-bottom bg-body-tertiary sticky-top">
@@ -18,6 +18,7 @@
     </div>
 </nav>
 
+<main>
 <section class="py-5 text-white vc-landing-hero">
     <div class="container py-4">
         <div class="row align-items-center g-4">
@@ -37,7 +38,7 @@
             </div>
             <div class="col-lg-5">
                 <div class="card border-0 shadow-lg rounded-4 bg-dark bg-opacity-50 text-white p-4">
-                    <h6 class="fw-bold mb-3"><i class="bi bi-activity me-2 text-info"></i>Live Campus Snapshot</h6>
+                    <h2 class="h6 fw-bold mb-3"><i class="bi bi-activity me-2 text-info" aria-hidden="true"></i>Live Campus Snapshot</h2>
                     <div class="row g-3 text-center">
                         <div class="col-6">
                             <div class="p-3 rounded-3 bg-white bg-opacity-10">
@@ -72,33 +73,34 @@
 
 <section class="container py-5">
     <div class="text-center mb-4">
-        <h3 class="fw-bold">Everything Students, Faculty &amp; Admins Need</h3>
+        <h2 class="h3 fw-bold">Everything Students, Faculty &amp; Admins Need</h2>
         <p class="text-muted">Built for FE, SE, TE &amp; BE academic workflows with 2027-ready tools.</p>
     </div>
     <div class="row g-4">
         <div class="col-md-4">
             <div class="vc-card p-4 h-100">
-                <div class="vc-stat-icon bg-primary bg-opacity-10 text-primary mb-3"><i class="bi bi-collection-play"></i></div>
-                <h5 class="fw-bold">Unified Study Library</h5>
+                <div class="vc-stat-icon bg-primary bg-opacity-10 text-primary mb-3"><i class="bi bi-collection-play" aria-hidden="true"></i></div>
+                <h3 class="h5 fw-bold">Unified Study Library</h3>
                 <p class="small text-muted mb-0">Built-in PDF &amp; HTML5 video viewer with branch/year filters and completion tracking.</p>
             </div>
         </div>
         <div class="col-md-4">
             <div class="vc-card p-4 h-100">
-                <div class="vc-stat-icon bg-info bg-opacity-10 text-info mb-3"><i class="bi bi-easel"></i></div>
-                <h5 class="fw-bold">Live Chat, Video &amp; Whiteboard</h5>
+                <div class="vc-stat-icon bg-info bg-opacity-10 text-info mb-3"><i class="bi bi-easel" aria-hidden="true"></i></div>
+                <h3 class="h5 fw-bold">Live Chat, Video &amp; Whiteboard</h3>
                 <p class="small text-muted mb-0">WebSocket subject chat rooms, collaborative live canvas, and Jitsi classrooms with auto-attendance.</p>
             </div>
         </div>
         <div class="col-md-4">
             <div class="vc-card p-4 h-100">
-                <div class="vc-stat-icon bg-success bg-opacity-10 text-success mb-3"><i class="bi bi-stars"></i></div>
-                <h5 class="fw-bold">AI Workbench &amp; Java 21 Lab</h5>
+                <div class="vc-stat-icon bg-success bg-opacity-10 text-success mb-3"><i class="bi bi-stars" aria-hidden="true"></i></div>
+                <h3 class="h5 fw-bold">AI Workbench &amp; Java 21 Lab</h3>
                 <p class="small text-muted mb-0">Generate flashcards &amp; draft MCQs from notes, run Java code in-browser, and earn XP badges.</p>
             </div>
         </div>
     </div>
 </section>
+</main>
 
 <div th:replace="~{fragments/layout :: scripts}"></div>
 </body>
